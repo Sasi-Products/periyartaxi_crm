@@ -10,3 +10,6 @@
 .driver-rent-vehicle-box .form-grid{margin-top:15px}
 .driver-review-summary strong{overflow-wrap:anywhere}
 @media(max-width:680px){.operations-checkbox-grid{gap:7px}.operations-checkbox-grid label{flex:1 0 calc(50% - 12px);min-width:125px}.emergency-contact-entry{padding:11px}.driver-rent-vehicle-box{padding:12px}}
+
+.driver-directory-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.driver-directory-actions .btn { white-space:nowrap; }

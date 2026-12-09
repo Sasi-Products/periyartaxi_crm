@@ -34,6 +34,7 @@ function Router(){const {user,token}=useAuth();return <Routes><Route path="/logi
  <Route path="vehicles/:id/edit" element={<Gate roles={ADMIN} permission="vehicles.manage"><VehicleForm/></Gate>}/>
  <Route path="vehicles/:id" element={<Gate roles={ADMIN} permission="vehicles.manage"><VehicleDetails/></Gate>}/>
  <Route path="drivers" element={<Gate roles={ADMIN} permission="drivers.manage"><Drivers/></Gate>}/>
+ <Route path="drivers/:id/edit" element={<Gate roles={ADMIN} permission="drivers.manage"><CreateDriver/></Gate>}/>
  <Route path="drivers/new" element={<Gate roles={ADMIN} permission="drivers.manage"><CreateDriver/></Gate>}/>
  <Route path="assignments" element={<Gate roles={ADMIN} permission="assignments.manage"><Assignments/></Gate>}/>
  <Route path="trips" element={<Gate roles={ADMIN} permission="trips.view"><Trips/></Gate>}/>
