@@ -2,6 +2,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {Save,Plus,Pencil,Trash2,RotateCcw,Calculator} from 'lucide-react';
 import {api,currency} from '../lib/api.js';
 import {Heading,Panel,Input,Button,Notice,useNotice,DataTable,Status} from '../components/UI.jsx';
+import OutstationPlans from './OutstationPlans.jsx';
 
 const CARS=['ALL','MINI','SEDAN','SUV','SUV_PLUS','TEMPO_TRAVELLER','COACH_VAN','MINI_BUS','BUS','URBANIA'];
 const RENT=['ALL','MANUAL','AUTOMATIC','LUXURY'];
@@ -9,7 +10,7 @@ const SERVICES=[['LOCAL','Local Trips'],['LOCAL_PACKAGE','Local Packages'],['OUT
 const defaults={
  LOCAL:{baseKm:3,baseFare:100,extraKm:21,boundaryFee:70,graceKm:3,convertAfterKm:3,waitingPerMinute:0,waitingGraceMinutes:0},
  LOCAL_PACKAGE:{boundaryFee:70,graceKm:3,convertAfterKm:3},
- OUTSTATION:{shortThresholdKm:100,minFare:450,includedKm:30,perKm:13,shortIncludedHours:3,longIncludedHours:5,extraHour:80,oneWayDistanceMultiplier:1,roundTripDistanceMultiplier:2},
+ OUTSTATION:{shortThresholdKm:100,minFare:450,includedKm:30,perKm:13,shortIncludedHours:3,longIncludedHours:5,extraHour:80},
  DRIVER_RENT:{minimumHours:6,minimumFare:700,extraHour:55},
  VALET:{minimumHours:4,perDriverBaseFare:0,extraHourPerDriver:0,maxDrivers:30},
 };
@@ -47,9 +48,12 @@ export default function Pricing(){
   }).catch(note.error);return()=>{alive=false};
  },[branchId,category]);
  function change(k,v){setDrafts(prev=>({...prev,[key]:{...prev[key],[k]:Number(v)}}))}
+ function changeOpen(field,value){
+  setDrafts(previous=>({...previous,[key]:{...current,openDestination:{boundaryPolicy:'LOCAL_ONLY',...current.openDestination,[field]:value}}}));
+ }
  async function reload(){const [r,p]=await Promise.all([api.get('/pricing',{params:{branchId,vehicleType:choice}}),api.get('/pricing/packages',{params:{branchId}})]);setRules(Object.fromEntries((r.data||[]).map(x=>[x.service,json(x.config)])));setVersions(Object.fromEntries((r.data||[]).map(x=>[x.service,x.configuredVehicleType])));setPackages(p.data||[])}
  async function save(){if(!branchId)return note.error('Select a branch');if(service==='OUTSTATION'&&Number(current.shortThresholdKm)<=Number(current.includedKm))return note.error('Threshold must exceed short-distance included kilometres');setBusy(true);try{
-  await api.put('/pricing',{branchId:Number(branchId),service,vehicleType:choice,config:current});await reload();
+  await api.put('/pricing',{branchId:Number(branchId),service,vehicleType:choice,config:service==='OUTSTATION'?Object.fromEntries(Object.entries(current).filter(([k])=>!['oneWayDistanceMultiplier','roundTripDistanceMultiplier'].includes(k))):current});await reload();
   setDrafts(old=>{const next={...old};delete next[key];return next});note.success(`${SERVICES.find(s=>s[0]===service)[1]} rates saved for ${categoryLabel(choice)}`);
  }catch(e){note.error(e)}finally{setBusy(false)}}
  async function savePackage(){setBusy(true);try{
@@ -74,7 +78,7 @@ export default function Pricing(){
   </Panel>
   <Panel title={SERVICES.find(s=>s[0]===service)[1]} sub={service==='OUTSTATION'?'Two separately editable distance bands, with their own km and hourly rates.':service==='DRIVER_RENT'?'Set a distinct base price and additional hour charge for Manual, Automatic and Luxury customer vehicles.':'All numeric fields can be changed by the Super Admin.'}>
    {service!=='OUTSTATION'?renderFields(specs[service]):<>
-    <div className="form-grid"><Input label="Distance split (km)" type="number" value={current.shortThresholdKm} min="1" onChange={e=>change('shortThresholdKm',e.target.value)}/><Input label="One-way billable distance multiplier" type="number" min="0" step="any" value={current.oneWayDistanceMultiplier} onChange={e=>change('oneWayDistanceMultiplier',e.target.value)}/><Input label="Round-trip distance multiplier" type="number" min="0" step="any" value={current.roundTripDistanceMultiplier} onChange={e=>change('roundTripDistanceMultiplier',e.target.value)}/></div>
+    <div className="form-grid"><Input label="Distance split, based on total depot-to-depot KM" type="number" value={current.shortThresholdKm} min="1" onChange={e=>change('shortThresholdKm',e.target.value)}/></div><div className="notice info" style={{lineHeight:1.8,margin:'14px 0'}}><strong>Automatic Depot-to-Depot distance:</strong> branch depot → pickup (empty) + passenger journey including any stops/detours + actual final drop → branch depot (empty). No one-way or round-trip multiplier. The 100 km band is selected using this combined billable distance. Set the exact depot on the Branches page before quoting.</div>
     <div className="form-actions" style={{margin:'18px 0'}}><Button kind={band==='BELOW'?'primary':'secondary'} onClick={()=>setBand('BELOW')}>Below {current.shortThresholdKm} km</Button><Button kind={band==='ABOVE'?'primary':'secondary'} onClick={()=>setBand('ABOVE')}>At / above {current.shortThresholdKm} km</Button></div>
     {band==='BELOW'?<><h3>Short-distance Outstation</h3><p className="muted">Minimum fare includes kilometres and hours, then extra kilometre/hour charges apply.</p>{renderFields([['minFare','Minimum fare (₹)'],['includedKm','KM included'],['shortIncludedHours','Included hours'],['shortPerKm','Extra km (₹/km)'],['shortExtraHour','Extra hour (₹/hour)']])}</>:<><h3>Long-distance Outstation</h3><p className="muted">No minimum fare. All billable kilometres use this rate; included travel hours and extra hour rate are separate.</p>{renderFields([['longPerKm','Fare per km (₹/km)'],['longIncludedHours','Included hours'],['longExtraHour','Additional hour (₹/hour)']])}</>}
     <DataTable headers={['Distance band','Fare policy','Extra time','Edit']} rows={[
@@ -83,9 +87,21 @@ export default function Pricing(){
     ]} render={r=><><td>{r.name}</td><td>{r.policy}</td><td>{r.hours}</td><td><Button kind="secondary" onClick={()=>setBand(r.band)}><Pencil size={15}/> Edit</Button></td></>}/>
     <p className="muted">Both bands are saved together for {categoryLabel(choice)}. Switch tabs before saving to review each band.</p>
    </>}
+   {service==='LOCAL'&&<section>
+    <h3>Open destination</h3>
+    <p className="muted">Requires the server feature flag and a branch boundary. Trips must stay inside that boundary.</p>
+    <label><input type="checkbox" checked={Boolean(current.openDestination?.enabled)}
+      onChange={event=>changeOpen('enabled',event.target.checked)}/> Permit open-destination bookings for this tariff</label>
+    {current.openDestination?.enabled&&<div className="form-grid">
+     {Object.entries({minimumFare:'Minimum fare (₹)',includedKm:'Included kilometres',includedHours:'Included hours',extraKm:'Extra km (₹/km)',extraHour:'Extra hour (₹/hr)'}).map(([field,label])=>
+      <Input key={field} label={label} type="number" min="0" step="0.01" value={current.openDestination?.[field]??''}
+       onChange={event=>changeOpen(field,event.target.value===''?null:Number(event.target.value))}/>)}
+    </div>}
+   </section>}
    {service==='LOCAL'&&<div className="notice info">Example: 8 km = {currency(Number(current.baseFare||0)+Math.max(0,8-Number(current.baseKm||0))*Number(current.extraKm||0))} before boundary charges.</div>}
    <div className="form-actions"><Button loading={busy} onClick={save}><Save size={16}/> Save {categoryLabel(choice)} rates</Button><Button kind="secondary" onClick={()=>setDrafts(p=>{const next={...p};delete next[key];return next})}><RotateCcw size={15}/> Discard edits</Button></div>
   </Panel>
+  {service==='OUTSTATION'&&<OutstationPlans branchId={branchId} vehicleType={choice} band={band} thresholdKm={Number(current.shortThresholdKm)||100}/>}
   {service==='LOCAL_PACKAGE'&&<Panel title="Local packages — create, edit, deactivate" sub="Each package can be available for a specific car category, or for all cars.">
    <div className="form-grid">
     <Input label="Vehicle category" as="select" value={pkg.vehicleType} onChange={e=>setPkg(p=>({...p,vehicleType:e.target.value}))} options={CARS.map(v=>({value:v,label:categoryLabel(v)}))}/>

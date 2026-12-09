@@ -1,5 +1,5 @@
 import {NavLink,Outlet,useNavigate} from 'react-router-dom';import {useState,useEffect} from 'react';import {api} from '../lib/api';import {useAuth} from '../context/AuthContext';import {LayoutDashboard,CarFront,MapPinned,Users,Map,Receipt,CalendarClock,Wallet,LogOut,Menu,X,ShieldCheck,CircleDollarSign,Clock3,ChartNoAxesColumn,HandCoins,MessageSquareText,Settings2,ClipboardList,BookOpen,ScanLine,UserRound,Navigation,Home,FileClock,Star} from 'lucide-react';
-const superLinks=[['/dashboard','Dashboard',LayoutDashboard,'dashboard.view'],['/trips','Trip Operations',CarFront,'trips.view'],['/booking','Create Booking',MapPinned,'trips.manage'],['/customers','Customers',UserRound,'customers.view'],['/branches','Branches & Boundaries',Map,'branches.manage'],['/pricing','Fare & Packages',CircleDollarSign,'pricing.manage'],['/drivers','Drivers',Users,'drivers.manage'],['/vehicles','Vehicles',CarFront,'vehicles.manage'],['/assignments','Car Assignments',CalendarClock,'assignments.manage'],['/users','Staff & Access',ShieldCheck,'users.manage'],['/tracking','Live Tracking',Navigation,'locations.view'],['/attendance','Attendance',Clock3,'attendance.manage'],['/payroll','Salary & Payroll',Wallet,'payroll.manage'],['/payments','Payments',HandCoins,'payments.manage'],['/expenses','Expenses',Receipt,'expenses.manage'],['/analytics','Analytics',ChartNoAxesColumn,'analytics.view'],['/notifications','Notifications',MessageSquareText,'notifications.send'],['/audit','Audit Logs',ClipboardList,'audit.view']];
+const superLinks=[['/dashboard','Dashboard',LayoutDashboard,'dashboard.view'],['/trips','Trip Operations',CarFront,'trips.view'],['/booking','Create Booking',MapPinned,'trips.manage'],['/customers','Customers',UserRound,'customers.view'],['/branches','Branches & Boundaries',Map,'branches.manage'],['/pricing','Fare & Packages',CircleDollarSign,'pricing.manage'],['/drivers','Drivers',Users,'drivers.manage'],['/vehicles','Vehicles',CarFront,'vehicles.manage'],['/assignments','Car Assignments',CalendarClock,'assignments.manage'],['/users','Staff & Access',ShieldCheck,'users.manage'],['/tracking','Live Tracking',Navigation,'locations.view'],['/attendance','Attendance',Clock3,'attendance.manage'],['/payroll','Salary & Payroll',Wallet,'payroll.manage'],['/payments','Payments',HandCoins,'payments.manage'],['/support','Customer Support',MessageSquareText,'support.view'],['/rewards','Rewards & Offers',Star,'rewards.view'],['/wallet','Wallet Operations',Wallet,'wallet.view'],['/expenses','Expenses',Receipt,'expenses.manage'],['/analytics','Analytics',ChartNoAxesColumn,'analytics.view'],['/notifications','Notifications',MessageSquareText,'notifications.send'],['/audit','Audit Logs',ClipboardList,'audit.view']];
 const driverLinks=[['/driver','Duty Dashboard',LayoutDashboard],['/driver/trips','My Trips',CarFront],['/driver/documents','My Documents',ShieldCheck],['/driver/attendance','Attendance',Clock3],['/driver/earnings','Salary',Wallet],['/notifications','Notifications',MessageSquareText]];
 const customerLinks=[['/ride','Book a Ride',Home],['/my-trips','My Trips',CarFront],['/my-places','Favorites',Star],['/notifications','Notifications',MessageSquareText],['/profile','My Profile',UserRound]];
 function DriverLocationSync(){
@@ -20,19 +20,24 @@ function DriverLocationSync(){
   },[]);
   useEffect(()=>{if(!onDuty||!navigator.geolocation)return;
     let lastSent=0;
-    const watch=navigator.geolocation.watchPosition(p=>{
-      const payload={lat:p.coords.latitude,lng:p.coords.longitude,accuracy:p.coords.accuracy,
-        heading:p.coords.heading||0,speed:p.coords.speed||0};
+    const sendFix=p=>{
+      if(document.hidden||Date.now()-p.timestamp>15000||Date.now()-lastSent<10000)return;
+      lastSent=Date.now();
+      const payload={observedAt:new Date(p.timestamp).toISOString(),lat:p.coords.latitude,lng:p.coords.longitude,accuracy:p.coords.accuracy,
+        heading:p.coords.heading,speed:p.coords.speed||0};
       api.post('/locations/me',payload).catch(()=>{});
-      if(activeTrip && Date.now()-lastSent>=10000){lastSent=Date.now();
+      if(activeTrip){
         api.post(`/trips/${activeTrip}/gps`,{
           lat:payload.lat,lng:payload.lng,accuracyM:p.coords.accuracy,
           speedKmh:p.coords.speed==null?null:p.coords.speed*3.6,
           observedAt:new Date(p.timestamp).toISOString(),
         }).catch(()=>{});
       }
-    },()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
-    return()=>navigator.geolocation.clearWatch(watch);
+    };
+    const options={enableHighAccuracy:true,maximumAge:5000,timeout:20000};
+    const watch=navigator.geolocation.watchPosition(sendFix,()=>{},options);
+    const timer=setInterval(()=>{if(!document.hidden)navigator.geolocation.getCurrentPosition(sendFix,()=>{},options)},20000);
+    return()=>{clearInterval(timer);navigator.geolocation.clearWatch(watch)};
   },[onDuty,activeTrip]);
   // Browser GPS only works while the browser/OS permits it. Native background service
   // or a vehicle tracker is required for reliable unattended telemetry.

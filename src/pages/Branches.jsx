@@ -37,6 +37,9 @@ const newBranch = () => ({
   centerLat: ERODE_CENTER.lat,
   centerLng: ERODE_CENTER.lng,
   polygon: [],
+  depotLat: null,
+  depotLng: null,
+  depotAddress: '',
 });
 
 function asBranch(row) {
@@ -83,7 +86,7 @@ export default function Branches() {
   const [branches, setBranches] = useState([]);
   const [selected, setSelected] = useState('');
   const [form, setForm] = useState(newBranch);
-  const [mode, setMode] = useState('boundary'); // 'boundary' or 'center'
+  const [mode, setMode] = useState('boundary'); // boundary, center or depot
   const [busy, setBusy] = useState(false);
   const mapRef = useRef(null);
   // Keep the current tool available to Google Maps event listeners.
@@ -104,6 +107,7 @@ export default function Branches() {
     () => getCenter(form),
     [form.centerLat, form.centerLng]
   );
+  const depot = form.depotLat == null || form.depotLng == null ? null : { lat:Number(form.depotLat),lng:Number(form.depotLng) };
 
   // With two points this is an open line. With three or more points,
   // repeat the first point to make the closing edge visible.
@@ -162,6 +166,13 @@ export default function Branches() {
     }));
   }
 
+  function commitPickedDepot(point) {
+    if (!Number.isFinite(point?.lat) || !Number.isFinite(point?.lng) || Math.abs(point.lat)>90 || Math.abs(point.lng)>180) return;
+    setForm(previous=>({...previous,depotLat:point.lat,depotLng:point.lng}));
+    switchMode('boundary');
+    note.success('Outstation depot selected. Save branch to enable Depot-to-Depot pricing.');
+  }
+
   function commitPickedCenter(point) {
     if (!Number.isFinite(point?.lat) || !Number.isFinite(point?.lng)) return;
     setCenter(point);
@@ -177,13 +188,16 @@ export default function Branches() {
       note.error('Google Maps is not ready. Please reload the map and try again.');
       return;
     }
-    commitPickedCenter({ lat: mapCenter.lat(), lng: mapCenter.lng() });
+    const selectedPoint={ lat:mapCenter.lat(),lng:mapCenter.lng() };
+    if (modeRef.current==='depot') commitPickedDepot(selectedPoint);
+    else commitPickedCenter(selectedPoint);
   }
 
   function handleMapClick(event) {
     if (!event?.latLng) return;
     const point = { lat: event.latLng.lat(), lng: event.latLng.lng() };
 
+    if (modeRef.current === 'depot') { commitPickedDepot(point); return; }
     if (modeRef.current === 'center') {
       commitPickedCenter(point);
       return;
@@ -198,8 +212,10 @@ export default function Branches() {
 
   // Marker clicks do not always bubble to GoogleMap.onClick.
   function handleExistingMarkerClick(event) {
-    if (modeRef.current !== 'center' || !event?.latLng) return;
-    commitPickedCenter({ lat: event.latLng.lat(), lng: event.latLng.lng() });
+    if (!event?.latLng) return;
+    const picked={ lat:event.latLng.lat(),lng:event.latLng.lng() };
+    if(modeRef.current==='center') commitPickedCenter(picked);
+    if(modeRef.current==='depot') commitPickedDepot(picked);
   }
 
   function moveBoundaryPoint(index, event) {
@@ -226,7 +242,7 @@ export default function Branches() {
 
   function fitBoundary() {
     if (!mapRef.current || !window.google?.maps) return;
-    const positions = points.length ? [center, ...points] : [center];
+    const positions = points.length ? [center, ...(depot?[depot]:[]), ...points] : [center,...(depot?[depot]:[])];
     if (positions.length === 1) {
       mapRef.current.panTo(center);
       mapRef.current.setZoom(12);
@@ -255,12 +271,13 @@ export default function Branches() {
         centerLat: center.lat,
         centerLng: center.lng,
         polygon: points,
+        ...(depot?{depotLat:depot.lat,depotLng:depot.lng,depotAddress:String(form.depotAddress||'').trim()}:{}),
       };
       const response = selected
         ? await api.patch(`/branches/${selected}`, payload)
         : await api.post('/branches', payload);
 
-      note.success('Branch center and service boundary saved successfully.');
+      note.success('Branch, service boundary and depot saved successfully.');
       await loadBranches(response.data?.id || selected);
     } catch (error) {
       note.error(error);
@@ -271,8 +288,10 @@ export default function Branches() {
 
   const mapReady = !!import.meta.env.VITE_GOOGLE_MAPS_KEY && isLoaded;
   const drawingText = mode === 'center'
-    ? 'Center picker is active. Click the map, drag the yellow C marker, or move the map and press Use map center.'
-    : 'Click the map to add boundary corners in order. Lines appear instantly.';
+    ? 'Click to set the local branch center (yellow C).'
+    : mode === 'depot'
+      ? 'Click to set the Outstation depot (blue D), such as Erode Bus Stand, or pan the map and press Use map center.'
+      : 'Click the map to add boundary corners in order. Lines appear instantly.';
 
   return (
     <>
@@ -346,6 +365,14 @@ export default function Branches() {
             </div>
           </div>
 
+          <div style={{marginBottom:24,border:'1px solid #dce1e8',borderRadius:12,padding:16}}>
+            <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:12}}><MapPin size={18}/><strong>Outstation depot / bus stand</strong></div>
+            <Input label="Depot name / address" value={form.depotAddress||''} onChange={event=>update('depotAddress',event.target.value)} placeholder="Example: Erode Bus Stand" />
+            <p style={{fontSize:13,color:'#596577'}}>Location: {depot?`${depot.lat.toFixed(6)}, ${depot.lng.toFixed(6)}`:'Not yet selected — Outstation quotation unavailable'}</p>
+            <ModeButton active={mode==='depot'} icon={MapPin} onClick={()=>switchMode('depot')}>Pick depot on map</ModeButton>
+            <p className="muted">This is the taxi operating depot, not necessarily the local service-boundary center. Empty pickup and return km are charged from here.</p>
+          </div>
+
           <div className="boundary-actions">
             <strong>{points.length} boundary points</strong>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -388,7 +415,10 @@ export default function Branches() {
             >
               Pick branch center
             </ModeButton>
-            {mode === 'center' && (
+            <ModeButton active={mode==='depot'} icon={MapPin} onClick={()=>switchMode('depot')}>
+              Pick Outstation depot
+            </ModeButton>
+            {(mode === 'center' || mode === 'depot') && (
               <Button kind="secondary" onClick={confirmVisibleMapCenter} disabled={!mapReady}>
                 <Crosshair size={16} /> Use map center
               </Button>
@@ -420,8 +450,8 @@ export default function Branches() {
               zoom={12}
               options={{
                 ...MAP_OPTIONS,
-                draggableCursor: mode === 'center' ? 'crosshair' : 'default',
-                gestureHandling: mode === 'center' ? 'greedy' : 'auto',
+                draggableCursor: mode === 'center' || mode==='depot' ? 'crosshair' : 'default',
+                gestureHandling: mode === 'center' || mode==='depot' ? 'greedy' : 'auto',
               }}
               onLoad={map => { mapRef.current = map; }}
               onUnmount={() => { mapRef.current = null; }}
@@ -489,6 +519,16 @@ export default function Branches() {
                 zIndex={1000}
               />
 
+              {depot && <Marker
+                position={depot}
+                draggable
+                title="Outstation depot / taxi base — drag to reposition"
+                onClick={handleExistingMarkerClick}
+                onDragEnd={e=>e.latLng&&commitPickedDepot({lat:e.latLng.lat(),lng:e.latLng.lng()})}
+                icon={{path:window.google.maps.SymbolPath.CIRCLE,scale:17,fillColor:'#2563eb',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}}
+                label={{text:'D',color:'#fff',fontWeight:'bold',fontSize:'14px'}}
+                zIndex={1100}
+              />}
               {/* Numbered boundary vertices. Drag any one to adjust the shape. */}
               {points.map((point, index) => (
                 <Marker
@@ -498,7 +538,8 @@ export default function Branches() {
                   title={`Boundary point ${index + 1} — drag to adjust`}
                   onClick={handleExistingMarkerClick}
                   onDragEnd={event => {
-                    if (modeRef.current === 'center' && event.latLng) {
+                    if (modeRef.current === 'depot' && event.latLng) { commitPickedDepot({lat:event.latLng.lat(),lng:event.latLng.lng()}); }
+                    else if (modeRef.current === 'center' && event.latLng) {
                       commitPickedCenter({ lat: event.latLng.lat(), lng: event.latLng.lng() });
                     } else {
                       moveBoundaryPoint(index, event);
@@ -522,7 +563,7 @@ export default function Branches() {
                 />
               ))}
             </GoogleMap>
-            {mode === 'center' && (
+            {(mode === 'center' || mode === 'depot') && (
               <div
                 aria-hidden="true"
                 style={{
@@ -546,7 +587,7 @@ export default function Branches() {
           )}
 
           <p className="muted" style={{ marginTop: 12 }}>
-            <strong>Yellow C</strong> = branch center. <strong>Numbered black dots</strong> = boundary corners.
+            <strong>Yellow C</strong> = local branch center. <strong>Blue D</strong> = Outstation depot. <strong>Numbered black dots</strong> = boundary corners.
             The completed boundary is saved for Local Trip pricing and service checks.
           </p>
         </Panel>

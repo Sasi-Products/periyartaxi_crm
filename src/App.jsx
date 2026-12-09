@@ -1,3 +1,6 @@
+import SupportRequests from './pages/SupportRequests.jsx';
+import RewardsOperations from './pages/RewardsOperations.jsx';
+import WalletOperations from './pages/WalletOperations.jsx';
 import React from 'react';import {BrowserRouter,Navigate,Route,Routes,Outlet,useLocation} from 'react-router-dom';import {useJsApiLoader} from '@react-google-maps/api';
 import {AuthProvider,useAuth} from './context/AuthContext';import {Layout} from './components/Layout';import Login from './pages/Login';import Booking from './pages/Booking';import Dashboard from './pages/Dashboard';import AnalyticsDetailed from './pages/AnalyticsDetailed';import Branches from './pages/Branches';import Pricing from './pages/Pricing';import Users from './pages/Users';
 import Customers from './pages/Customers.jsx';import StaffDocuments from './pages/StaffDocuments.jsx';
@@ -39,6 +42,9 @@ function Router(){const {user,token}=useAuth();return <Routes><Route path="/logi
  <Route path="attendance" element={<Gate roles={ADMIN} permission="attendance.manage"><Attendance/></Gate>}/>
  <Route path="payroll" element={<Gate roles={ADMIN} permission="payroll.manage"><Payroll/></Gate>}/>
  <Route path="payments" element={<Gate roles={ADMIN} permission="payments.manage"><Payments/></Gate>}/>
+ <Route path="support" element={<Gate roles={ADMIN} permission="support.view"><SupportRequests/></Gate>}/>
+ <Route path="rewards" element={<Gate roles={ADMIN} permission="rewards.view"><RewardsOperations/></Gate>}/>
+ <Route path="wallet" element={<Gate roles={ADMIN} permission="wallet.view"><WalletOperations/></Gate>}/>
  <Route path="expenses" element={<Gate roles={ADMIN} permission="expenses.manage"><Expenses/></Gate>}/>
  <Route path="analytics" element={<Gate roles={ADMIN} permission="analytics.view"><Analytics/></Gate>}/><Route path="analytics/details" element={<Gate roles={ADMIN} permission="analytics.view"><AnalyticsDetailed/></Gate>}/>
  <Route path="audit" element={<Gate roles={ADMIN} permission="audit.view"><Audit/></Gate>}/>

@@ -1,0 +1,9 @@
+.outstation-plan-note { padding: 14px 16px; background: #fff7d6; border: 1px solid #efda85; border-radius: 12px; font-size: 13px; line-height: 1.7; margin: 16px 0; }
+.outstation-plan-note p { margin: 5px 0 0; }
+.outstation-plan-form { padding: 18px; border: 1px solid var(--border, #dfe3e9); border-radius: 14px; background: var(--surface, #fff); }
+.outstation-plan-form h4 { margin: 0 0 16px; font-size: 17px; }
+.outstation-plan-form .form-actions { margin-top: 16px; }
+.outstation-plan-list-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 26px; }
+.outstation-plan-list-head h4 { margin: 0 0 12px; font-size: 17px; }
+.outstation-plan-list-head span { font-size: 13px; color: var(--text-muted, #64748b); }
+@media (max-width: 640px) { .outstation-plan-form { padding: 12px; } .outstation-plan-list-head { align-items: center; } }
