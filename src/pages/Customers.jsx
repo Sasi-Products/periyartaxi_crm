@@ -53,7 +53,7 @@ export default function Customers() {
       </div>
       <div className="table-wrap"><table><thead><tr><th>Customer</th><th>Source</th><th>Rides</th><th>Completed fare</th><th>Registered</th><th>Actions</th></tr></thead><tbody>
         {rows.map(row => <tr key={row.id}>
-          <td><div className="customer-person"><span className="customer-avatar"><UserRound size={20}/></span><div><strong>{row.name}</strong><small>{row.mobile || 'Walk-in · No phone'} · PT-CUS-{String(row.id).padStart(5,'0')}</small></div></div></td>
+          <td><div className="customer-person"><span className="customer-avatar"><UserRound size={20}/></span><div><strong>{row.name}</strong><small>{row.mobile || (row.unverifiedMobile ? `${row.unverifiedMobile} · Unverified` : 'Walk-in · No phone')} · PT-CUS-{String(row.id).padStart(5,'0')}</small></div></div></td>
           <td><span className="customer-channel">{sourceLabel[row.profile?.createdVia] || 'Existing record'}</span></td>
           <td><strong>{row.summary?.totalRides || 0}</strong><small className="block muted">{row.summary?.completedRides || 0} completed</small></td>
           <td>{currency(row.summary?.completedFare)}</td>

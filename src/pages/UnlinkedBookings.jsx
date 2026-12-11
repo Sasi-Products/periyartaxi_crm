@@ -11,7 +11,7 @@ export default function UnlinkedBookings() {
   const [selectedRide,setSelectedRide] = useState(null);const [search,setSearch] = useState('');const [matches,setMatches] = useState([]);const [customerId,setCustomerId] = useState('');const [busy,setBusy] = useState(false);
   const load = useCallback(async () => { try { const { data } = await api.get('/customers/unlinked',{params:{page,pageSize:20}});setRides(data.rows||[]);setTotal(data.total||0); }catch(e){note.error(e)} },[page]);
   useEffect(()=>{load()},[load]);
-  useEffect(()=>{if(!selectedRide)return;const timer=setTimeout(()=>{api.get('/customers',{params:{q:search,pageSize:100}}).then(r=>setMatches(r.data.rows||[])).catch(note.error)},300);return()=>clearTimeout(timer)},[selectedRide,search]);
+  useEffect(()=>{if(!selectedRide)return;const timer=setTimeout(()=>{api.get('/customers',{params:{q:search,pageSize:100}}).then(r=>setMatches((r.data.rows||[]).filter(c=>!c.unverifiedMobile||c.mobile))).catch(note.error)},300);return()=>clearTimeout(timer)},[selectedRide,search]);
   async function link() {
     if (!selectedRide||!customerId)return;
     const customer=matches.find(x=>String(x.id)===customerId);
