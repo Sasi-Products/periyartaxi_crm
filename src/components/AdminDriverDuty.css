@@ -1,0 +1,26 @@
+.admin-duty-steps{display:grid;gap:14px;margin:16px 0 20px}
+.admin-duty-step{border:1px solid #e3e7ed;border-radius:12px;padding:16px;min-width:0;background:#fff}
+.admin-duty-step-heading{display:flex;align-items:flex-start;gap:12px}
+.admin-duty-step-heading>div{flex:1;min-width:0}
+.admin-duty-step-heading h3{font-size:15px;margin:0 0 5px}
+.admin-duty-step-heading p{font-size:12px;color:#657585;margin:0;line-height:1.5}
+.admin-duty-step-icon{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:9px;background:#fff5cf;color:#7e6100}
+.admin-duty-ok{color:#18845d;flex-shrink:0}
+.admin-duty-buttons{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+.admin-duty-block{display:block;margin-top:8px;line-height:1.5}
+.admin-duty-position{background:#f7f9fb;border:1px solid #e4e8ed;border-radius:9px;padding:11px;margin-top:12px;display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere}
+.admin-duty-position small{color:#657585}
+.admin-duty-dialog{width:min(100%,480px);max-height:94vh;overflow:auto;background:#fff;border-radius:14px;padding:20px;box-shadow:0 20px 60px #0003;outline:none}
+.admin-duty-dialog>header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.admin-duty-dialog h3{margin:0;font-size:19px}
+.admin-duty-dialog>header p{margin:5px 0 0;font-size:13px}
+.admin-duty-dialog>p{font-size:13px;line-height:1.55;margin:14px 0;color:#485261}
+.admin-duty-confirm-fields{display:grid;gap:12px;margin:12px 0}
+.admin-duty-check{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;background:#f8f9fb;border:1px solid #e1e5eb;border-radius:9px;font-size:13px;line-height:1.5;cursor:pointer}
+.admin-duty-check input{width:17px;height:17px;margin:2px 0 0;flex:0 0 17px;accent-color:#c69800}
+.admin-duty-footer{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:15px}
+.location-picker-dialog.duty-confirm-map .location-picker-map{height:clamp(180px,32vh,360px)}
+.location-picker-dialog.duty-confirm-map .location-picker-footer{position:sticky;bottom:0;background:white;padding:10px 0 4px;border-top:1px solid #e3e7ed;z-index:2}
+.duty-confirm-map .location-picker-confirmation{margin-top:12px}
+.duty-confirm-map .location-picker-confirmation>p{font-size:12px;line-height:1.5}
+@media(max-width:600px){.admin-duty-dialog{width:100%;max-height:95dvh;padding:16px}.admin-duty-step{padding:13px}.admin-duty-footer>.btn{flex:1}.location-picker-dialog.duty-confirm-map .location-picker-map{height:clamp(180px,29vh,280px)}}

@@ -5,6 +5,7 @@ import { api, currency } from '../lib/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Heading, Panel, Button, DataTable, Status, Notice, useNotice, Input, Modal } from '../components/UI.jsx';
 import ProtectedFile from '../components/ProtectedFile.jsx';
+import AdminDriverDuty from '../components/AdminDriverDuty.jsx';
 
 const DOC_LABELS = {
   photo:'Photo',license:'Licence front',licenseBack:'Licence back',aadhaar:'Masked Aadhaar front',
@@ -31,7 +32,8 @@ const addressText = (address) => {
 };
 
 export default function Drivers() {
-  const { can } = useAuth();
+  const { can, user } = useAuth();
+  const [dutyTarget,setDutyTarget] = useState(null);
   const location = useLocation();
   const [showInactive,setShowInactive] = useState(false);
   const [deleteTarget,setDeleteTarget] = useState(null);
@@ -109,6 +111,7 @@ export default function Drivers() {
     <Heading title="Driver management" sub="Hire permanent and acting drivers, manage verification and monitor duty availability."
       action={<Link to="/drivers/new" className="btn primary"><Plus size={17}/> Create driver</Link>}/>
     <Notice state={notice}/>
+    {user?.role==='SUPER_ADMIN'&&dutyTarget&&<AdminDriverDuty key={dutyTarget.id} driver={dutyTarget} onClose={()=>setDutyTarget(null)} onChanged={load}/>}
     <Panel title="Driver directory" action={<label><input type="checkbox" checked={showInactive} onChange={e=>setShowInactive(e.target.checked)}/> Show inactive drivers</label>}>
       <DataTable headers={['Driver','Employment','Verification','Availability','Salary','Actions']} rows={rows.filter(d=>showInactive||d.active!==false)} render={(driver) => <>
         <td><strong>{driver.name}</strong><small className="block muted">{driver.profile?.employeeCode || driver.username || driver.mobile}</small></td>
@@ -116,7 +119,7 @@ export default function Drivers() {
         <td><Status value={driver.profile?.verification}/></td>
         <td><Status value={driver.active===false?'INACTIVE':driver.profile?.adminEnabled===false?'ADMIN INACTIVE':driver.profile?.available?'AVAILABLE':'OFFLINE'}/></td>
         <td>{currency(driver.profile?.salaryRate || 0)} / {driver.profile?.salaryType || 'monthly'}</td>
-        <td><div className="driver-directory-actions"><Button kind="secondary" onClick={() => open(driver)} disabled={busy}><ShieldCheck size={16}/> Review</Button>{driver.active!==false&&<><Link className="btn secondary" to={`/drivers/${driver.id}/edit`}><Pencil size={16}/> Edit</Link><Button kind="danger-outline" disabled={busy} onClick={()=>setDeleteTarget(driver)}><Trash2 size={16}/> Delete</Button></>}</div></td>
+        <td><div className="driver-directory-actions"><Button kind="secondary" onClick={() => open(driver)} disabled={busy}><ShieldCheck size={16}/> Review</Button>{user?.role==='SUPER_ADMIN'&&driver.active!==false&&<Button kind="secondary" disabled={busy} onClick={()=>setDutyTarget(driver)}>Duty &amp; location</Button>}{driver.active!==false&&<><Link className="btn secondary" to={`/drivers/${driver.id}/edit`}><Pencil size={16}/> Edit</Link><Button kind="danger-outline" disabled={busy} onClick={()=>setDeleteTarget(driver)}><Trash2 size={16}/> Delete</Button></>}</div></td>
       </>}/>
     </Panel>
     {deleteTarget&&<Modal title="Delete driver?" onClose={()=>!busy&&setDeleteTarget(null)}><p>Remove <strong>{deleteTarget.name}</strong> from the active directory? Their login, duty and future vehicle assignments will be disabled. Trip, payroll and document history will be preserved. An unfinished ride must be completed or reassigned first.</p><div className="form-actions"><Button kind="secondary" disabled={busy} onClick={()=>setDeleteTarget(null)}>Cancel</Button><Button kind="danger-outline" loading={busy} onClick={removeDriver}><Trash2 size={16}/> Delete driver</Button></div></Modal>}

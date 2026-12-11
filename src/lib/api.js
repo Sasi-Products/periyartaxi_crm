@@ -1,5 +1,6 @@
 import axios from 'axios';
-export const base=import.meta.env.VITE_API_URL||'http://localhost:8080/api';
+import {apiEndpoint} from './apiEndpoint.js';
+export const base=apiEndpoint(import.meta.env.VITE_API_URL,import.meta.env.PROD);
 export const api=axios.create({baseURL:base,timeout:30000});
 api.interceptors.request.use(c=>{const token=localStorage.getItem('periyar_token');if(token)c.headers.Authorization=`Bearer ${token}`;return c});
 api.interceptors.response.use(x=>x,err=>{if(err.response?.status===401&&localStorage.getItem('periyar_token')){localStorage.removeItem('periyar_token');localStorage.removeItem('periyar_user');window.dispatchEvent(new Event('periyar:logout'))}return Promise.reject(err)});
