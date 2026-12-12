@@ -8,12 +8,29 @@ import '../styles/customers.css';
 const sources = { APP: 'Mobile app registration', ADMIN: 'Admin / counter registration', SUPER_ADMIN: 'Super Admin registration', LEGACY: 'Existing customer' };
 export default function CustomerDetails() {
   const { id } = useParams();
-  const { can } = useAuth();
+  const { can, user } = useAuth();
   const note = useNotice();
   const [customer, setCustomer] = useState(null);
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
   const editable = can('customers.manage');
+  const [supportReference, setSupportReference] = useState('');
+  const [supportConfirmed, setSupportConfirmed] = useState(false);
+  const [supportCode, setSupportCode] = useState(null);
+  const [issuingCode, setIssuingCode] = useState(false);
+  useEffect(() => { setSupportReference(''); setSupportConfirmed(false); setSupportCode(null); }, [id]);
+  useEffect(() => {
+    if (!supportCode) return;
+    const timer = setTimeout(() => setSupportCode(null), supportCode.expiresInSeconds * 1000);
+    return () => clearTimeout(timer);
+  }, [supportCode]);
+  async function issueSupportCode(event) {
+    event.preventDefault(); setIssuingCode(true); setSupportCode(null);
+    try {
+      const {data} = await api.post(`/auth/support-otp/${id}`, {verificationReference:supportReference.trim(), identityConfirmed:supportConfirmed});
+      setSupportCode({...data, customerId:id}); setSupportConfirmed(false); setSupportReference('');
+    } catch (error) { note.error(error); } finally { setIssuingCode(false); }
+  }
   async function load() {
     try {
       const { data } = await api.get(`/customers/${id}`);
@@ -38,6 +55,14 @@ export default function CustomerDetails() {
   return <>
     <Heading title={customer.name} sub={`Customer PT-CUS-${String(customer.id).padStart(5,'0')} · ${sources[customer.profile?.createdVia] || 'Existing customer'}`} action={<div className="customer-actions"><Link className="btn secondary" to="/customers"><ArrowLeft size={17}/> Directory</Link>{editable && <Link className="btn primary" to={`/booking?customerId=${id}`}><CarFront size={17}/> Book ride</Link>}</div>}/>
     <Notice state={note}/>
+    {user?.role === 'SUPER_ADMIN' && customer.active && (customer.mobile || customer.unverifiedMobile) && <Panel title="Customer sign-in assistance" sub="Until SMS is approved, issue a code only after independently confirming the customer's identity. A claimed mobile number alone is not proof.">
+      <form onSubmit={issueSupportCode}>
+        <Input label="Support case reference" value={supportReference} onChange={e=>setSupportReference(e.target.value)} required maxLength={200}/>
+        <label style={{display:'flex',gap:8,alignItems:'center',margin:'12px 0'}}><input type="checkbox" checked={supportConfirmed} onChange={e=>setSupportConfirmed(e.target.checked)}/> I independently confirmed the identity of this customer.</label>
+        <Button type="submit" disabled={!supportConfirmed || supportReference.trim().length<8 || issuingCode} loading={issuingCode}>Generate sign-in code</Button>
+      </form>
+      {supportCode && supportCode.customerId === id && <div style={{marginTop:12}}><strong style={{fontSize:24,letterSpacing:4}}>{supportCode.code}</strong><p>Expires in {Math.floor(supportCode.expiresInSeconds/60)} minutes. Give this code privately to the verified customer. Do not save or share it elsewhere.</p><Button onClick={()=>setSupportCode(null)}>Hide code</Button></div>}
+    </Panel>}
     <div className="customer-overview">{overview.map(([label,value,Icon]) => <div key={label}><span><Icon size={15}/> {label}</span><strong>{value}</strong></div>)}</div>
     <div className="customer-tabbar"><Link to={`/customers/${id}/rides`}><CarFront size={17}/> Active & scheduled rides</Link><Link to={`/customers/${id}/history`}><History size={17}/> Completed & cancelled history</Link></div>
     <div className="two-col">
