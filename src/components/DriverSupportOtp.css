@@ -1,0 +1,10 @@
+.driver-support-otp { grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid #e5e7eb; }
+.driver-support-otp-body { margin-top: 12px; padding: 14px; border: 1px solid #e5e7eb; border-radius: 10px; display: grid; gap: 10px; justify-items: start; }
+.driver-support-otp-body .field { width: 100%; max-width: 520px; }
+.driver-support-confirm { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.driver-support-confirm input { width: 16px; height: 16px; accent-color: #eab308; }
+.driver-support-result { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; background: #fff9db; color: #332600; border: 1px solid #ecd16b; border-radius: 10px; padding: 12px; max-width: 100%; }
+.driver-support-result small { display: block; }
+.driver-support-code { display: block; font-size: 28px; font-weight: 750; letter-spacing: .15em; font-variant-numeric: tabular-nums; user-select: all; }
+.driver-support-validity { flex-basis: 100%; }
+.driver-support-error { color: #b91c1c; margin: 0; }

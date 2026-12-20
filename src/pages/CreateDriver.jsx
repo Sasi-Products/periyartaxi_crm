@@ -9,6 +9,7 @@ import { api, errText } from '../lib/api.js';
 import { MapCanvas } from '../components/Maps.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import ProtectedFile from '../components/ProtectedFile.jsx';
+import DriverSupportOtp from '../components/DriverSupportOtp.jsx';
 import { Heading, Panel, Input, Button, Notice, useNotice, Loading } from '../components/UI.jsx';
 
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
@@ -70,6 +71,7 @@ export default function CreateDriver() {
   const { id } = useParams();
   const editing = Boolean(id);
   const [original,setOriginal] = useState(null);
+  const [driverIdentity,setDriverIdentity] = useState(null);
   const [existingDocs,setExistingDocs] = useState({});
   const [loadError,setLoadError] = useState(false);
   const [employeeCode,setEmployeeCode] = useState('');
@@ -98,12 +100,13 @@ export default function CreateDriver() {
   useEffect(() => {
     if (!editing) return;
     let cancelled=false;
-    setOriginal(null); setLoadError(false); setFiles({});
+    setOriginal(null); setDriverIdentity(null); setLoadError(false); setFiles({});
     const json=(value,fallback)=>{if(typeof value==='string'){try{return JSON.parse(value)??fallback}catch{return fallback}}return value??fallback};
     api.get(`/drivers/${id}`).then(({data})=>{
       if(cancelled)return;
       if(!data.user.active) throw new Error('Inactive driver cannot be edited');
       const p=data.profile||{}, u=data.user;
+      setDriverIdentity({ routeId: id, userId: u.id });
       const next=createInitialForm();
       for(const k of Object.keys(next)) if(p[k]!==undefined) next[k]=p[k]??'';
       for(const k of ['name','username','mobile','branchId']) next[k]=u[k]??'';
@@ -228,6 +231,8 @@ export default function CreateDriver() {
         <div className="form-grid">
           <Input label="Driver username *" required={!editing || Boolean(form.username)} minLength={4} maxLength={40} autoComplete="off" placeholder="e.g. periyar.driver01" value={form.username} onChange={(e) => change('username', e.target.value)}/>
           <div className="driver-password-field"><Input label={editing?"New temporary password (optional)":"Temporary password *"} required={!editing} minLength={12} maxLength={128} type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={form.password} onChange={(e) => change('password', e.target.value)}/><div><button type="button" onClick={() => change('password', randomPassword())}>Generate secure password</button><button type="button" onClick={() => setShowPassword((v) => !v)}>{showPassword ? 'Hide' : 'Show'}</button></div></div>
+          {editing && user?.role === 'SUPER_ADMIN' && driverIdentity?.routeId === id && driverIdentity.userId &&
+            <DriverSupportOtp key={`${id}:${driverIdentity.userId}`} userId={driverIdentity.userId} disabled={busy || form.mobile !== original?.mobile || Boolean(form.password)}/>}
         </div>
       </Panel>
 
