@@ -1,3 +1,6 @@
+import DriverVerificationDocuments from '../components/DriverVerificationDocuments.jsx';
+import './DriverVerification.css';
+import DriverWalletPanel from '../components/DriverWalletPanel.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { BadgeCheck, Check, FileCheck2, Plus, ShieldCheck, Upload, XCircle, Pencil, Trash2 } from 'lucide-react';
@@ -35,6 +38,8 @@ export default function Drivers() {
   const { can, user } = useAuth();
   const [dutyTarget,setDutyTarget] = useState(null);
   const location = useLocation();
+  const [verificationFilter,setVerificationFilter]=useState('ALL');
+  const [decision,setDecision]=useState(null);
   const [showInactive,setShowInactive] = useState(false);
   const [deleteTarget,setDeleteTarget] = useState(null);
   const [rows, setRows] = useState([]);
@@ -83,12 +88,13 @@ export default function Drivers() {
     finally { setBusy(false); }
   };
   const verify = async (approved) => {
-    if (!selected) return;
+    if (!selected || busy || user?.role !== 'SUPER_ADMIN') return;
+    if (!approved && !noteText.trim()) return notice.error('Rejection reason is required');
     setBusy(true);
     try {
-      await api.post(`/drivers/${selected.id}/verify`, { approved, note: noteText });
+      await api.post(`/drivers/${selected.id}/verify`, { approved, note: noteText.trim() });
       notice.success(approved ? 'Driver approved' : 'Driver rejected');
-      setSelected(null);
+      setDecision(null);
       await load();
     } catch (error) { notice.error(error); }
     finally { setBusy(false); }
@@ -106,6 +112,9 @@ export default function Drivers() {
   async function setAdminAvailability(enabled){try{await api.patch(`/drivers/${selected.id}/admin-availability`,{adminEnabled:enabled});notice.success(enabled?'Driver enabled for duty':'Driver blocked from dispatch');await load()}catch(e){notice.error(e)}}
   async function saveMarks(){try{await api.put(`/drivers/${selected.id}/marks`,{month:markMonth,...scores});const r=await api.get(`/drivers/${selected.id}/marks`,{params:{month:markMonth}});setMarks(r.data.marks);setMarkEvidence(r.data.evidence);notice.success('Monthly service marks saved')}catch(e){notice.error(e)}}
   const selectedDocuments = documentMap(selected?.profile?.documents);
+  const directory=rows.filter(d=>showInactive||d.active!==false);
+  const statusOf=d=>d.profile?.verification||'NOT_SUBMITTED';
+  const filters=[['ALL','All drivers'],['NOT_SUBMITTED','Pending'],['PENDING','Under Review'],['APPROVED','Approved'],['REJECTED','Rejected']];
 
   return <>
     <Heading title="Driver management" sub="Hire permanent and acting drivers, manage verification and monitor duty availability."
@@ -113,16 +122,18 @@ export default function Drivers() {
     <Notice state={notice}/>
     {user?.role==='SUPER_ADMIN'&&dutyTarget&&<AdminDriverDuty key={dutyTarget.id} driver={dutyTarget} onClose={()=>setDutyTarget(null)} onChanged={load}/>}
     <Panel title="Driver directory" action={<label><input type="checkbox" checked={showInactive} onChange={e=>setShowInactive(e.target.checked)}/> Show inactive drivers</label>}>
-      <DataTable headers={['Driver','Employment','Verification','Availability','Salary','Actions']} rows={rows.filter(d=>showInactive||d.active!==false)} render={(driver) => <>
+      <div className="verification-filters">{filters.map(([key,label])=><button type="button" key={key} aria-pressed={verificationFilter===key} className={verificationFilter===key?'selected':''} onClick={()=>setVerificationFilter(key)}>{label}<strong>{directory.filter(d=>key==='ALL'||statusOf(d)===key).length}</strong></button>)}</div>
+      <DataTable headers={['Driver','Employment','Verification','Availability','Salary','Actions']} rows={directory.filter(d=>verificationFilter==='ALL'||statusOf(d)===verificationFilter)} render={(driver) => <>
         <td><strong>{driver.name}</strong><small className="block muted">{driver.profile?.employeeCode || driver.username || driver.mobile}</small></td>
         <td>{driver.profile?.kind || '—'}</td>
-        <td><Status value={driver.profile?.verification}/></td>
+        <td><Status value={filters.find(([k])=>k===statusOf(driver))?.[1]||statusOf(driver)}/></td>
         <td><Status value={driver.active===false?'INACTIVE':driver.profile?.adminEnabled===false?'ADMIN INACTIVE':driver.profile?.available?'AVAILABLE':'OFFLINE'}/></td>
         <td>{currency(driver.profile?.salaryRate || 0)} / {driver.profile?.salaryType || 'monthly'}</td>
         <td><div className="driver-directory-actions"><Button kind="secondary" onClick={() => open(driver)} disabled={busy}><ShieldCheck size={16}/> Review</Button>{user?.role==='SUPER_ADMIN'&&driver.active!==false&&<Button kind="secondary" disabled={busy} onClick={()=>setDutyTarget(driver)}>Duty &amp; location</Button>}{driver.active!==false&&<><Link className="btn secondary" to={`/drivers/${driver.id}/edit`}><Pencil size={16}/> Edit</Link><Button kind="danger-outline" disabled={busy} onClick={()=>setDeleteTarget(driver)}><Trash2 size={16}/> Delete</Button></>}</div></td>
       </>}/>
     </Panel>
     {deleteTarget&&<Modal title="Delete driver?" onClose={()=>!busy&&setDeleteTarget(null)}><p>Remove <strong>{deleteTarget.name}</strong> from the active directory? Their login, duty and future vehicle assignments will be disabled. Trip, payroll and document history will be preserved. An unfinished ride must be completed or reassigned first.</p><div className="form-actions"><Button kind="secondary" disabled={busy} onClick={()=>setDeleteTarget(null)}>Cancel</Button><Button kind="danger-outline" loading={busy} onClick={removeDriver}><Trash2 size={16}/> Delete driver</Button></div></Modal>}
+    {selected && user?.role==='SUPER_ADMIN' && <DriverWalletPanel key={selected.id} driverId={selected.id}/>}
     {selected && <Panel title={`Driver profile — ${selected.name}`} action={<Button kind="secondary" onClick={() => setSelected(null)}>Close</Button>}>
       <div className="driver-review-summary">
         <div><span>Employee ID</span><strong>{selected.profile?.employeeCode || '—'}</strong></div>
@@ -141,10 +152,24 @@ export default function Drivers() {
         <div className="driver-review-wide"><span>Temporary address</span><strong>{addressText(selected.profile?.temporaryAddress)}</strong></div>
         <div><span>Background check</span><Status value={selected.profile?.backgroundCheckStatus || 'NOT_STARTED'}/></div>
       </div>
-      <h3>Uploaded documents</h3>
-      <div className="driver-docs-list">{Object.entries(DOC_LABELS).map(([key,label]) => <div key={key}>
-        <span>{label}</span>{selectedDocuments[key] ? <ProtectedFile path={selectedDocuments[key]} label={'View '+label}/> : <small className="muted">Not uploaded</small>}
-      </div>)}</div>
+      <DriverVerificationDocuments key={selected.id} driver={selected} documents={selectedDocuments} labels={DOC_LABELS} superAdmin={user?.role==='SUPER_ADMIN'}/>
+      <section className="verification-decision">
+        <h3>Verification decision</h3>
+        <p>Current status: <strong>{filters.find(([k])=>k===statusOf(selected))?.[1]||statusOf(selected)}</strong></p>
+        {selected.profile?.verificationNote&&<p>Last verification note: {selected.profile.verificationNote}</p>}
+        {user?.role==='SUPER_ADMIN'&&selected.active!==false?<div className="form-actions">
+          <Button disabled={busy||!['PENDING','REJECTED'].includes(statusOf(selected))} onClick={()=>{setNoteText('');setDecision('approve')}}><Check size={16}/> Approve Driver</Button>
+          <Button kind="danger-outline" disabled={busy||statusOf(selected)==='REJECTED'} onClick={()=>{setNoteText('');setDecision('reject')}}><XCircle size={16}/> Reject Driver</Button>
+        </div>:<p className="muted">Only Super Admin can verify active drivers.</p>}
+        {statusOf(selected)==='NOT_SUBMITTED'&&<p className="muted">Submit the required documents before approval.</p>}
+      </section>
+      {decision&&<Modal title={decision==='approve'?'Approve driver?':'Reject driver?'} onClose={()=>!busy&&setDecision(null)}>
+        <form onSubmit={e=>{e.preventDefault();verify(decision==='approve')}}>
+          <p>{decision==='approve'?'Confirm that you reviewed the documents for ':'Provide a reason for rejecting '}{selected.name}.</p>
+          <label className="verification-reason">{decision==='reject'?'Rejection reason (required)':'Approval note (optional)'}<textarea rows={4} maxLength={500} required={decision==='reject'} value={noteText} disabled={busy} onChange={e=>setNoteText(e.target.value)}/></label>
+          <div className="form-actions"><Button type="button" kind="secondary" disabled={busy} onClick={()=>setDecision(null)}>Cancel</Button><Button type="submit" kind={decision==='reject'?'danger-outline':'primary'} loading={busy} disabled={busy||(decision==='reject'&&!noteText.trim())}>{decision==='approve'?'Confirm approval':'Confirm rejection'}</Button></div>
+        </form>
+      </Modal>}
       {selected.active!==false&&<>
       <div className="driver-review-divider"/>
       <h3>Upload missing or replacement documents</h3>
@@ -180,15 +205,6 @@ export default function Drivers() {
       <Input label="Assessment notes" as="textarea" value={scores.notes} onChange={e=>setScores(p=>({...p,notes:e.target.value}))}/>
       <div className="form-actions"><Button kind="secondary" onClick={saveMarks}>Save service scorecard</Button></div>
       {marks.length>0&&<DataTable headers={['Month','Score / 5','Notes']} rows={marks} render={m=><><td>{m.month}</td><td><strong>{m.total}</strong></td><td>{m.notes||'—'}</td></>}/>}
-      <div className="driver-review-divider"/>
-      <h3>Document verification</h3>
-      <Input label="Verification notes" value={noteText} onChange={(e) => setNoteText(e.target.value)}/>
-      <div className="form-actions">
-        {can('drivers.verify') ? <>
-          <Button disabled={busy || selected.active===false || !['PENDING','REJECTED'].includes(selected.profile?.verification)} loading={busy} onClick={() => verify(true)}><Check size={16}/> {selected.profile?.verification==='REJECTED'?'Approve again':'Approve'}</Button>
-          <Button kind="danger-outline" disabled={busy||selected.active===false||selected.profile?.verification==='REJECTED'} onClick={() => verify(false)}><XCircle size={16}/> Reject</Button>
-        </> : <p className="muted">Your admin account requires the drivers.verify permission to approve drivers.</p>}
-      </div>
       </>}
     </Panel>}
   </>;
