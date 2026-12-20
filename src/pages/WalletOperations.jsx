@@ -1,122 +1,19 @@
-import {useEffect,useRef,useState} from 'react';
-import {api,dateTime} from '../lib/api';
-import {Button,DataTable,Heading,Input,Notice,Panel,useNotice} from '../components/UI';
+import {useEffect,useState,useRef} from 'react';
+import {api,errText} from '../lib/api';
+import {Button,Heading,Input,Panel,Alert,Loading} from '../components/UI';
 import {useAuth} from '../context/AuthContext';
-
-const format=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'});
-const money=paise=>format.format(Number(paise||0)/100);
-const empty={customerId:'',kind:'',from:'',to:''};
-const types=['RECHARGE','RIDE_DEBIT','RIDE_REVERSAL','RECHARGE_REFUND','ADJUSTMENT'];
-
-export default function WalletOperations(){
-  const notice=useNotice(), {can}=useAuth();
-  const [draft,setDraft]=useState(empty), [filter,setFilter]=useState(empty), [before,setBefore]=useState(null);
-  const [data,setData]=useState(null), [reload,setReload]=useState(0), [busy,setBusy]=useState(false);
-  const [customer,setCustomer]=useState(''), [amount,setAmount]=useState(''), [reason,setReason]=useState('');
-  const [reference,setReference]=useState(''),[recharge,setRecharge]=useState(''),[payment,setPayment]=useState('');
-  const adjustment=useRef(null), executing=useRef(false);
-  useEffect(()=>{
-    const controller=new AbortController();
-    api.get('/wallet/admin',{params:{...filter,before},signal:controller.signal})
-      .then(({data})=>setData(data)).catch(error=>{if(!controller.signal.aborted)notice.error(error)});
-    return()=>controller.abort();
-  },[filter,before,reload]);
-  const change=name=>event=>setDraft(old=>({...old,[name]:event.target.value}));
-  const refresh=()=>setReload(current=>current+1);
-  async function operation(path,body,headers={}){
-    if(executing.current)return false;
-    executing.current=true;setBusy(true);notice.clear();
-    try{await api.post('/wallet/admin/'+path,body,{headers});notice.success('Wallet operation recorded');refresh();return true}
-    catch(error){notice.error(error);refresh();return false}
-    finally{executing.current=false;setBusy(false)}
-  }
-  async function adjust(event){
-    event.preventDefault();
-    const str=amount.trim();
-    if(!/^-?\d{1,5}(\.\d{1,2})?$/.test(str)){notice.error('Enter a signed rupee amount with up to two decimal places');return}
-    const [whole,fraction='']=str.replace('-','').split('.');
-    const deltaPaise=(str.startsWith('-')?-1:1)*(Number(whole)*100+Number(fraction.padEnd(2,'0')));
-    const body={deltaPaise,reason};
-    const fingerprint=JSON.stringify([customer,body]);
-    if(adjustment.current?.fingerprint!==fingerprint)adjustment.current={fingerprint,key:crypto.randomUUID()};
-    if(await operation('customers/'+customer+'/adjust',body,{'Idempotency-Key':adjustment.current.key})){
-      adjustment.current=null;setAmount('');
-    }
-  }
-  const canWrite=data?.mutationsEnabled&&can('wallet.adjust');
-  return <>
-    <Heading title="Periyar Wallet" sub="Liability, transaction history, and provider reconciliation"/>
-    <Notice state={notice}/>
-    <Panel title="Filter wallet activity">
-      <form className="form-grid" onSubmit={e=>{e.preventDefault();setFilter({...draft});setBefore(null)}}>
-        <Input label="Customer ID" type="number" min="1" value={draft.customerId} onChange={change('customerId')}/>
-        <Input label="Transaction type" as="select" options={[{value:'',label:'All types'},...types.map(value=>({value,label:value.replaceAll('_',' ')}))]} value={draft.kind} onChange={change('kind')}/>
-        <Input label="From" type="date" value={draft.from} onChange={change('from')}/>
-        <Input label="Through" type="date" value={draft.to} onChange={change('to')}/>
-        <Button type="submit">Apply filters</Button>
-        <Button kind="secondary" onClick={()=>{setDraft(empty);setFilter(empty);setBefore(null)}}>Clear</Button>
-      </form>
-    </Panel>
-    {data&&<>
-      <Panel title="Wallet liability" sub={filter.customerId?'Selected customer':'All wallets'}>
-        <div className="form-actions"><strong>Balance liability {money(data.liability.liabilityPaise)}</strong><span>Reserved {money(data.liability.reservedPaise)}</span></div>
-      </Panel>
-      <Panel title="Customer wallets">
-        <DataTable headers={['Customer','Balance','Reserved','Status','']} rows={data.accounts} render={row=><>
-          <td>{row.name} · #{row.customerId}</td><td>{money(row.balancePaise)}</td><td>{money(row.reservedPaise)}</td><td>{row.frozen?'Review':'Open'}</td>
-          <td><Button kind="secondary" onClick={()=>{const next={...draft,customerId:String(row.customerId)};setDraft(next);setFilter(next);setBefore(null);setCustomer(String(row.customerId))}}>View wallet</Button></td>
-        </>}/>
-      </Panel>
-      <Panel title="Immutable ledger">
-        <DataTable headers={['Date','Customer','Type','Entry','Balance','Reference / reason']} rows={data.ledger} render={row=><>
-          <td>{dateTime(row.createdAt)}</td><td>#{row.customerId}</td><td>{row.kind.replaceAll('_',' ')}</td>
-          <td>{money(row.deltaPaise)}</td><td>{money(row.balanceAfterPaise)}</td>
-          <td>{row.reference}{row.relatedId&&' · Record #'+row.relatedId}{row.actorId&&' · Actor #'+row.actorId}{row.reason&&<p>{row.reason}</p>}</td>
-        </>}/>
-        {data.nextBefore&&<Button kind="secondary" onClick={()=>setBefore(data.nextBefore)}>Older ledger entries</Button>}
-        {before&&<Button kind="secondary" onClick={()=>setBefore(null)}>Latest ledger entries</Button>}
-      </Panel>
-      <Panel title="Recharge orders">
-        <DataTable headers={['Recharge','Customer','Amount','Status','Razorpay order','Payment']} rows={data.recharges} render={row=><>
-          <td>#{row.id}</td><td>#{row.customerId}</td><td>{money(row.amountPaise)}</td><td>{row.status}</td><td>{row.orderId||'—'}</td><td>{row.paymentId||'—'}</td>
-        </>}/>
-      </Panel>
-      <Panel title="Refund requests">
-        <DataTable headers={['Recharge','Amount','Status','Provider refund','Reason']} rows={data.refunds} render={row=><>
-          <td>#{row.rechargeId}</td><td>{money(row.amountPaise)}</td><td>{row.status}</td><td>{row.providerRefundId||'—'}</td><td>{row.reason}</td>
-        </>}/>
-      </Panel>
-      <Panel title="Reconciliation exceptions">
-        <p>{data.exceptions.length} wallet balance or reservation exceptions · {data.paymentExceptions.length} ride payment exceptions</p>
-        <DataTable headers={['Customer','Balance','Ledger','Reserved','Expected reserve']} rows={data.exceptions} render={row=><>
-          <td>#{row.customerId}</td><td>{money(row.balancePaise)}</td><td>{money(row.ledgerPaise)}</td><td>{money(row.reservedPaise)}</td><td>{money(row.expectedReservePaise)}</td>
-        </>}/>
-        {data.paymentExceptions.map(row=><p key={row.paymentId}>Payment #{row.paymentId} on ride #{row.rideId}</p>)}
-        <p>{data.recharges.filter(row=>['INITIATED','ORDER_UNKNOWN','REVIEW','PENDING'].includes(row.status)).length} recharge orders awaiting verification or review in this result</p>
-        <DataTable headers={['Event','Type','Recharge','Status']} rows={data.events} render={row=><>
-          <td>{row.eventId}</td><td>{row.type}</td><td>#{row.rechargeId}</td><td>{row.status}</td>
-        </>}/>
-      </Panel>
-      {canWrite&&<Panel title="Test wallet operations" sub="A reason is required for balance adjustments, ride reversals and recharge refunds.">
-        <Input label="Audit reason" value={reason} onChange={e=>setReason(e.target.value)} maxLength={500}/>
-        <form className="form-grid" onSubmit={adjust}>
-          <Input label="Customer ID" type="number" min="1" value={customer} onChange={e=>setCustomer(e.target.value)}/>
-          <Input label="Signed adjustment in rupees" value={amount} onChange={e=>setAmount(e.target.value)}/>
-          <Button type="submit" disabled={busy||reason.trim().length<12||!customer||!amount}>Record adjustment</Button>
-        </form>
-        <div className="form-grid">
-          <Input label="Wallet payment ID" type="number" min="1" value={payment} onChange={e=>setPayment(e.target.value)}/>
-          <Button kind="secondary" disabled={busy||!payment||reason.trim().length<12} onClick={()=>{
-            if(window.confirm('Reverse this wallet ride payment and reopen the outstanding fare?'))operation('payments/'+payment+'/reverse',{reason});
-          }}>Reverse ride debit</Button>
-          <Input label="Recharge ID" type="number" min="1" value={recharge} onChange={e=>setRecharge(e.target.value)}/>
-          <Button kind="secondary" disabled={busy||!recharge||!data.fundingEnabled||reason.trim().length<12} onClick={()=>{
-            if(window.confirm('Send or retry a full refund to the original test payment?'))operation('recharges/'+recharge+'/refund',{reason});
-          }}>Refund or check refund</Button>
-          <Input label="Provider order ID (for an unlinked order)" value={reference} onChange={e=>setReference(e.target.value)}/>
-          <Button kind="secondary" disabled={busy||!recharge} onClick={()=>operation('recharges/'+recharge+'/reconcile',{orderId:reference.trim()||undefined})}>Reconcile recharge</Button>
-        </div>
-      </Panel>}
-    </>}
-  </>;
-}
+import DriverWalletSettings from '../components/DriverWalletSettings';
+import CustomerWalletReconciliation from '../components/CustomerWalletReconciliation';
+import './WalletOperations.css';
+const empty={search:'',type:'',dateFrom:'',dateTo:'',sortBy:'newest'};
+const money=v=>v==null?'Not recorded':Number(v).toLocaleString('en-IN',{style:'currency',currency:'INR'});
+const time=v=>v?new Date(v).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'medium',timeZone:'Asia/Kolkata'})+' IST':'—';
+const types={customer:['RECHARGE','RIDE_DEBIT','RIDE_REVERSAL','RECHARGE_REFUND','ADJUSTMENT'],driver:['TRIP_EARNING','DEPOSIT','WITHDRAWAL','INCENTIVE','DEDUCTION','ADJUSTMENT']};
+function useQuery(url,params,revision){const [state,setState]=useState({loading:true});const key=JSON.stringify(params);useEffect(()=>{if(!url)return;const c=new AbortController();setState({loading:true});api.get(url,{params:JSON.parse(key),signal:c.signal}).then(({data})=>{if(!c.signal.aborted)setState({data})}).catch(e=>{if(!c.signal.aborted)setState({error:errText(e)})});return()=>c.abort()},[url,key,revision]);return state;}
+function Results({state,children}){return state.loading?<Loading/>:state.error?<Alert message={state.error}/>:state.data?children(state.data):null}
+function Pages({page,total,setPage}){return <div className="wo-pages"><span>{total} records · Page {page} of {Math.max(1,Math.ceil(total/50))}</span><Button kind="secondary" disabled={page<=1} onClick={()=>setPage(page-1)}>Previous</Button><Button kind="secondary" disabled={page*50>=total} onClick={()=>setPage(page+1)}>Next</Button></div>}
+function Dialog({title,close,children,drawer=false}){const ref=useRef(null);useEffect(()=>{const el=ref.current;el.showModal();return()=>el.close()},[]);return <dialog ref={ref} className={'wo-dialog '+(drawer?'wo-drawer':'')} onCancel={e=>{e.preventDefault();close()}}><header><h2>{title}</h2><Button kind="secondary" onClick={close}>✕ {drawer?'Close Wallet':'Close'}</Button></header>{children}</dialog>}
+function Ledger({state,page,setPage,onDetail}){return <Results state={state}>{data=><><div className="table-wrap"><table><thead><tr>{['Date','Name / mobile','Type','Amount','Status','Balance after'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{data.items.map(r=><tr key={r.id} onClick={()=>onDetail(r)} className="wo-click"><td><button className="wo-link" onClick={e=>{e.stopPropagation();onDetail(r)}}>{time(r.createdAt)}</button></td><td>{r.name}<small>{r.mobile||'—'}</small></td><td>{r.type.replaceAll('_',' ')}</td><td>{r.direction==='DEBIT'?'−':'+'}{money(r.amount)}</td><td>{r.status}</td><td>{money(r.balanceAfter)}</td></tr>)}</tbody></table></div>{!data.items.length&&<p>No transactions found.</p>}<Pages page={page} total={data.total} setPage={setPage}/></>}</Results>}
+function Adjustment({driver,row,close,refresh}){const [direction,setDirection]=useState('CREDIT'),[amount,setAmount]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');const lock=useRef(false),request=useRef(null);async function submit(e){e.preventDefault();if(lock.current)return;const valid=/^[0-9]{1,9}(\.[0-9]{1,2})?$/.test(amount)&&Number(amount)>0&&note.trim().length>=12;if(!valid){setError('Enter a positive amount and a reason of at least 12 characters.');return}if(!window.confirm(`${direction} ${money(amount)} for ${row.name}?`))return;const fingerprint=JSON.stringify([direction,amount,note]);if(request.current?.fingerprint!==fingerprint)request.current={fingerprint,key:crypto.randomUUID()};const key=request.current.key;lock.current=true;setBusy(true);setError('');try{if(driver)await api.post(`/admin/drivers/${row.id}/wallet/adjust`,{direction,amount,note,requestKey:key});else await api.post(`/wallet/admin/customers/${row.id}/adjust`,{deltaPaise:Math.round(Number(amount)*100)*(direction==='DEBIT'?-1:1),reason:note},{headers:{'Idempotency-Key':key}});refresh();close()}catch(e){setError(errText(e))}finally{lock.current=false;setBusy(false)}}return <Dialog title="Manual wallet adjustment" close={()=>{if(!lock.current)close()}}><form onSubmit={submit} className="wo-form"><p>{row.name} · {row.mobile||'—'}</p><Input label="Direction" as="select" value={direction} onChange={e=>setDirection(e.target.value)} options={['CREDIT','DEBIT'].map(value=>({value,label:value}))}/><Input label="Amount (₹)" value={amount} onChange={e=>setAmount(e.target.value)} required/><Input label="Audit reason" as="textarea" value={note} onChange={e=>setNote(e.target.value)} minLength={12} maxLength={500} required/><Alert message={error}/><Button type="submit" loading={busy}>Record adjustment</Button></form></Dialog>}
+function WalletView({driver,canAdjust}){const [draft,setDraft]=useState(empty),[filter,setFilter]=useState(empty),[ap,setAp]=useState(1),[lp,setLp]=useState(1),[rev,setRev]=useState(0),[suggest,setSuggest]=useState(false),[selected,setSelected]=useState(null),[dp,setDp]=useState(1),[detail,setDetail]=useState(null),[adjust,setAdjust]=useState(false);const accountUrl=driver?'/admin/driver-wallets':'/wallet/admin/accounts',ledgerUrl=driver?'/admin/driver-wallet-transactions':'/wallet/admin/ledger';const accounts=useQuery(accountUrl,{...filter,page:ap},rev),ledger=useQuery(ledgerUrl,{...filter,page:lp},rev),suggestions=useQuery(suggest&&draft.search.trim()?accountUrl:null,{search:draft.search},rev);const idKey=driver?'driverId':'customerId';const drawerAccount=useQuery(selected?accountUrl:null,{[idKey]:selected},rev),drawerLedger=useQuery(selected?(driver?`/admin/driver-wallets/${selected}/ledger`:ledgerUrl):null,{[idKey]:selected,page:dp},rev);const refresh=()=>setRev(x=>x+1);function apply(next){setFilter(next);setAp(1);setLp(1);setSuggest(false)}const change=k=>e=>setDraft(x=>({...x,[k]:e.target.value}));return <><Panel title="Filter wallet activity" action={<Button kind="secondary" onClick={refresh}>Refresh</Button>}><form className="wo-filters" onSubmit={e=>{e.preventDefault();apply(draft)}}><div className="wo-search"><Input label="Search by Name or Mobile Number" value={draft.search} onFocus={()=>setSuggest(true)} onChange={e=>{setDraft(x=>({...x,search:e.target.value,[idKey]:undefined}));setSuggest(true)}} autoComplete="off" placeholder="Name, mobile or ID"/>{suggest&&draft.search.trim()&&suggestions.data&&<div className="wo-suggestions">{suggestions.data.items.slice(0,8).map(r=><button type="button" key={r.id} onClick={()=>{const next={...draft,search:r.name,[idKey]:r.id};setDraft({...next,search:r.name});apply(next)}}>{r.name} · {r.mobile||'—'} · #{r.id}</button>)}<button type="button" onClick={()=>setSuggest(false)}>Close suggestions</button></div>}</div><Input label="Transaction type" as="select" value={draft.type} onChange={change('type')} options={[{value:'',label:'All types'},...types[driver?'driver':'customer'].map(value=>({value,label:value.replaceAll('_',' ')}))]}/><Input label="From Date" type="date" value={draft.dateFrom} onChange={change('dateFrom')}/><Input label="To Date" type="date" value={draft.dateTo} onChange={change('dateTo')}/><Input label="Sort By" as="select" value={draft.sortBy} onChange={change('sortBy')} options={Object.entries({newest:'Newest First',oldest:'Oldest First',amount_high:'Highest Amount',amount_low:'Lowest Amount'}).map(([value,label])=>({value,label}))}/><div className="wo-actions"><Button type="submit">Apply filters</Button><Button type="button" kind="secondary" onClick={()=>{setDraft(empty);apply(empty)}}>Clear</Button></div></form></Panel><Panel title={driver?'Driver wallets':'Customer wallets'}><Results state={accounts}>{data=><><div className="table-wrap"><table><thead><tr><th>Name / mobile</th><th>Available / balance</th><th>{driver?'Pending payout':'Reserved'}</th>{driver&&<th>Total earned</th>}<th>Status</th><th>Action</th></tr></thead><tbody>{data.items.map(r=><tr key={r.id}><td>{r.name}<small>{r.mobile||'—'} · #{r.id}</small>{driver&&<small>{r.vehicle||'No current vehicle'}</small>}</td><td>{money(r.balance)}</td><td>{money(r.pending)}</td>{driver&&<td>{money(r.totalEarned)}</td>}<td>{!r.active?'Inactive':driver?`${r.verification||'Not submitted'} · ${r.available?'Online':'Offline'}`:r.frozen?'Review':'Open'}</td><td><Button kind="secondary" onClick={()=>{setSelected(r.id);setDp(1)}}>View wallet</Button></td></tr>)}</tbody></table></div>{!data.items.length&&<p>No matching wallets.</p>}<Pages page={ap} total={data.total} setPage={setAp}/></>}</Results></Panel><Panel title="Transaction ledger"><Ledger state={ledger} page={lp} setPage={setLp} onDetail={setDetail}/></Panel>{selected&&<Dialog drawer title="Wallet details" close={()=>setSelected(null)}><Results state={drawerAccount}>{data=>{const row=data.items[0];return row?<><h3>{row.name}</h3><p>{row.mobile||'—'} · #{row.id}</p><div className="wo-metrics"><div>Balance<strong>{money(row.balance)}</strong></div><div>{driver?'Pending payout':'Reserved'}<strong>{money(row.pending)}</strong></div>{driver&&<div>Total earned<strong>{money(row.totalEarned)}</strong></div>}</div>{canAdjust&&data.mutationsEnabled?<Button onClick={()=>setAdjust(true)}>Credit / Debit adjustment</Button>:<p>Manual adjustments unavailable under current permissions or wallet configuration.</p>}{adjust&&<Adjustment driver={driver} row={row} close={()=>setAdjust(false)} refresh={refresh}/>}</>:<p>Wallet user unavailable.</p>}}</Results><h3>Full transaction ledger</h3><Ledger state={drawerLedger} page={dp} setPage={setDp} onDetail={setDetail}/></Dialog>}{detail&&<Dialog title="Transaction details" close={()=>setDetail(null)}><dl className="wo-details">{Object.entries({'Transaction ID':detail.id,'Timestamp':time(detail.createdAt),'Name':detail.name,'Mobile':detail.mobile,'Type':detail.type,'Direction':detail.direction,'Status':detail.status,'Amount':money(detail.amount),'Balance before':money(detail.balanceBefore),'Balance after':money(detail.balanceAfter),'Reference ID':detail.reference,'Related record':detail.relatedId,'Admin note / reason':detail.note,'Actor ID':detail.actorId}).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v??'Not recorded'}</dd></div>)}</dl></Dialog>}</>}
+export default function WalletOperations(){const {user,can}=useAuth();const [tab,setTab]=useState('customer');const superAdmin=user?.role==='SUPER_ADMIN';return <div className="wo"><Heading title="Wallet Operations" sub="Customer and driver balances, transactions and payout policies"/><div className="wo-tabs" role="group" aria-label="Wallet section">{[['customer','Customer Wallets & Ledger'],...(superAdmin?[['driver','Driver Wallets & Ledger'],['settings','Commission & Payout Settings']]:[])].map(([key,label])=><button key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}>{label}</button>)}</div>{tab==='settings'&&superAdmin?<DriverWalletSettings/>:<WalletView key={tab} driver={tab==='driver'} canAdjust={tab==='driver'?superAdmin:can('wallet.adjust')}/>}{tab==='customer'&&<details className="wo-reconcile"><summary>Provider reconciliation, recharges and refunds</summary><CustomerWalletReconciliation/></details>}</div>}
