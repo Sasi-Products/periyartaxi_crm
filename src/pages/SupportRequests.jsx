@@ -1,3 +1,5 @@
+import {OperationsTable,RecordFields} from '../components/OperationsList';
+import {Modal} from '../components/UI';
 import {useEffect,useState} from 'react';
 import {useAuth} from '../context/AuthContext';
 import {api,dateTime} from '../lib/api';
@@ -34,7 +36,7 @@ export default function SupportRequests(){
     <Heading title="Customer support" sub="Review requests and publish replies to the Periyar Taxi app"/>
     <Notice state={notice}/>
     <Panel title="Requests" action={<Button kind="secondary" onClick={()=>setRevision(value=>value+1)}>Refresh</Button>}>
-      {feed?<DataTable headers={['Request','Customer','Booking','Category','Status','Received','Action']} rows={feed.requests} render={row=><>
+      {feed?<OperationsTable partial onDetails={setSelected} headers={['Request','Customer','Booking','Category','Status','Received','Action']} rows={feed.requests} render={row=><>
         <td>#{row.id}</td><td>#{row.customerId}</td><td>{row.rideId?('#'+row.rideId):'—'}</td>
         <td>{labels[row.category]??row.category}</td><td>{statusLabel(row.status)}</td><td>{dateTime(row.createdAt)}</td>
         <td><Button kind="secondary" onClick={()=>setSelected(row)}>View</Button></td>
@@ -44,7 +46,7 @@ export default function SupportRequests(){
         {feed?.nextBefore&&<Button kind="secondary" onClick={()=>setCursor(feed.nextBefore)}>Older requests</Button>}
       </div>
     </Panel>
-    {selected&&<Panel title={'Request #'+selected.id+' · '+labels[selected.category]}>
+    {selected&&<Modal title={'Request #'+selected.id+' · '+labels[selected.category]} onClose={()=>!busy&&setSelected(null)}><RecordFields row={selected}/><Notice state={notice}/>
       <p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{selected.message}</p>
       {selected.category==='DELETE_ACCOUNT'&&<p>Review this request under your account retention policy. Closing the request records the support decision.</p>}
       <form className="form-grid" onSubmit={save}>
@@ -57,6 +59,6 @@ export default function SupportRequests(){
           <Button kind="secondary" onClick={()=>setSelected(null)}>Close details</Button>
         </div>
       </form>
-    </Panel>}
+    </Modal>}
   </>;
 }

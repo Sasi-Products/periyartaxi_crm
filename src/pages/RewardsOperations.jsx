@@ -1,3 +1,5 @@
+import {OperationsTable,PersonPicker} from '../components/OperationsList';
+import {Modal} from '../components/UI';
 import {useEffect,useRef,useState} from 'react';
 import {api,dateTime} from '../lib/api';
 import {Button,DataTable,Heading,Input,Notice,Panel,useNotice} from '../components/UI';
@@ -35,6 +37,7 @@ function Services({value,onChange}){
 }
 
 export default function RewardsOperations(){
+  const [settings,setSettings]=useState(false),[adjustOpen,setAdjustOpen]=useState(false);
   const {user,can}=useAuth(), notice=useNotice();
   const superAdmin=user?.role==='SUPER_ADMIN', canManage=can('rewards.manage');
   const [data,setData]=useState(null),[rules,setRules]=useState({services:[]});
@@ -84,11 +87,11 @@ export default function RewardsOperations(){
     }
   }
   return <>
-    <Heading title="Rewards and offers" sub="Campaigns, points activity and ride discounts"/>
+    <Heading title="Rewards and offers" sub="Campaigns, points activity and ride discounts" action={<div className="ops-header-actions">{canManage&&<Button onClick={()=>openCampaign()}>+ Create campaign</Button>}{superAdmin&&data&&<Button kind="secondary" onClick={()=>setSettings(true)}>Rewards settings</Button>}{superAdmin&&data?.enabled&&<Button kind="secondary" onClick={()=>setAdjustOpen(true)}>Adjust points</Button>}</div>}/>
     <Notice state={notice}/>
     {data&&<>
       {!data.enabled&&<p>Promotions are disabled on this server. Settings can be prepared before launch.</p>}
-      {superAdmin&&<Panel title="Periyar Rewards settings">
+      {superAdmin&&settings&&<Modal title="Periyar Rewards settings" onClose={()=>!busy&&setSettings(false)}><Notice state={notice}/>
         <form className="form-grid" onSubmit={event=>{event.preventDefault();save(()=>api.put('/rewards/admin/settings',{...rules,...numberFields(rules,rulesFields)}))}}>
           <Check label="Active rewards program" value={rules.active} onChange={value=>setRule('active',value)}/>
           <Services value={rules.services} onChange={value=>setRule('services',value)}/>
@@ -96,20 +99,20 @@ export default function RewardsOperations(){
             required value={rules[key]??''} onChange={event=>setRule(key,event.target.value)}/>)}
           <Button type="submit" disabled={busy}>Save rewards settings</Button>
         </form>
-      </Panel>}
+      </Modal>}
       <Panel title="Offer campaigns">
-        {canManage&&<Button onClick={()=>openCampaign()}>Create campaign</Button>}
-        <DataTable headers={['Coupon','Offer','Branch','Validity','Status','Action']} rows={data.campaigns} render={row=><>
+
+        <OperationsTable partial headers={['Coupon','Offer','Branch','Validity','Status','Action']} rows={data.campaigns} render={row=><>
           <td>{row.code}</td><td>{row.title}</td><td>{row.branchId??'All branches'}</td>
           <td>{dateTime(row.startsAt)} – {dateTime(row.endsAt)}</td><td>{row.active?'Active':'Inactive'}</td>
           <td>{canManage&&<Button kind="secondary" onClick={()=>openCampaign(row)}>Edit</Button>}</td>
         </>}/>
-        {editing&&<form className="form-grid" onSubmit={saveCampaign}>
+        {editing&&<Modal title={campaign.id?'Edit campaign':'Create campaign'} onClose={()=>!busy&&setEditing(false)}><Notice state={notice}/><form className="form-grid" onSubmit={saveCampaign}>
           <Input label="Coupon code" value={campaign.code} required maxLength="32" disabled={Boolean(campaign.id)} onChange={e=>setOffer('code',e.target.value)}/>
           <Input label="Title" value={campaign.title} required maxLength="100" onChange={e=>setOffer('title',e.target.value)}/>
           <Input label="Description and conditions" value={campaign.description} maxLength="500" onChange={e=>setOffer('description',e.target.value)}/>
           <Input label="Branch ID (blank for all branches)" type="number" min="1" disabled={!superAdmin||Boolean(campaign.id)} value={campaign.branchId??''} onChange={e=>setOffer('branchId',e.target.value)}/>
-          <Input label="Customer ID (optional)" type="number" min="1" value={campaign.customerId??''} onChange={e=>setOffer('customerId',e.target.value)}/>
+          <PersonPicker label="Customer (optional)" value={campaign.customerId??''} onChange={v=>setOffer('customerId',v)}/>
           <Input label="Discount type" as="select" options={[{value:'FIXED',label:'Fixed fare discount'},{value:'PERCENT',label:'Percentage discount'}]}
             value={campaign.type} onChange={e=>setOffer('type',e.target.value)}/>
           {Object.entries(campaignFields).map(([key,label])=><Input key={key} label={key==='value'?
@@ -123,19 +126,19 @@ export default function RewardsOperations(){
             <div key={key}><Check label={label} value={campaign[key]} onChange={value=>setOffer(key,value)}/></div>)}</div>
           <div className="form-actions"><Button type="submit" disabled={busy}>Save campaign</Button>
             <Button kind="secondary" onClick={()=>setEditing(false)}>Cancel edit</Button></div>
-        </form>}
+        </form></Modal>}
       </Panel>
       <Panel title="Redemption report" sub="Filter discounts, coupon usage and points history by customer">
         <form className="form-grid" onSubmit={event=>{event.preventDefault();setBefore(null);setCustomer(filter)}}>
-          <Input label="Customer ID" type="number" min="1" value={filter} onChange={e=>setFilter(e.target.value)}/>
+          <PersonPicker value={filter} onChange={setFilter}/>
           <Button type="submit">Apply filter</Button>
         </form>
         <p>{money(data.totals.discountPaise)} applied coupon discounts · {data.totals.applied} uses · {data.totals.redeemedPoints} net redeemed points</p>
-        <DataTable headers={['Ride','Customer','Code','Discount','Status']} rows={data.uses.map(row=>({...row,id:row.rideId+'-'+row.code}))}
+        <OperationsTable partial headers={['Ride','Customer','Code','Discount','Status']} rows={data.uses.map(row=>({...row,id:row.rideId+'-'+row.code}))}
           render={row=><><td>{row.rideId}</td><td>{row.customerId}</td><td>{row.code}</td><td>{money(row.discountPaise)}</td><td>{row.status}</td></>}/>
       </Panel>
       <Panel title="Points ledger">
-        <DataTable headers={['Date','Customer','Ride','Event','Points','Expires','Actor and reason']} rows={data.entries} render={row=><>
+        <OperationsTable partial headers={['Date','Customer','Ride','Event','Points','Expires','Actor and reason']} rows={data.entries} render={row=><>
           <td>{dateTime(row.createdAt)}</td><td>{row.customerId}</td><td>{row.rideId??'—'}</td>
           <td>{row.kind}</td><td>{row.points>0?'+':''}{row.points}</td><td>{row.expiresAt?dateTime(row.expiresAt):'—'}</td>
           <td>{row.actorId??'—'} {row.reason}</td>
@@ -143,14 +146,14 @@ export default function RewardsOperations(){
         {before&&<Button kind="secondary" onClick={()=>setBefore(null)}>Newest entries</Button>}
         {data.nextBefore&&<Button kind="secondary" onClick={()=>setBefore(data.nextBefore)}>Older entries</Button>}
       </Panel>
-      {superAdmin&&data.enabled&&<Panel title="Adjust promotional points" sub="Use a negative number to remove available points. A reason is required.">
+      {superAdmin&&data.enabled&&adjustOpen&&<Modal title="Adjust promotional points" onClose={()=>!busy&&setAdjustOpen(false)}><Notice state={notice}/><p>Use a negative number to remove available points. A reason is required.</p>
         <form className="form-grid" onSubmit={adjust}>
-          {Object.entries({customerId:'Customer ID',points:'Signed points change',reason:'Reason'}).map(([key,label])=>
+          <PersonPicker required value={adjustment.customerId} onChange={v=>setAdjustment(old=>({...old,customerId:v}))}/>{Object.entries({points:'Signed points change',reason:'Reason'}).map(([key,label])=>
             <Input key={key} label={label} required type={key==='reason'?'text':'number'} value={adjustment[key]}
               onChange={e=>setAdjustment(old=>({...old,[key]:e.target.value}))}/>)}
           <Button type="submit" disabled={busy||!data.rules.active}>Record adjustment</Button>
         </form>
-      </Panel>}
+      </Modal>}
     </>}
   </>;
 }
