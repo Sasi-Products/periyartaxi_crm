@@ -1,3 +1,4 @@
+import {formatDateTime} from '../utils/formatDate.js';
 import {useEffect,useRef,useState} from 'react';
 import {ChevronDown,Check,Clock3,Search,X} from 'lucide-react';
 import './DriverRentFields.css';
@@ -26,7 +27,7 @@ export function RentVehicleFields({catalog,vehicle,onChange}){
  {!catalog.length&&<p className="full muted">Vehicle list unavailable. Use Other to enter a vehicle manually.</p>}</>;
 }
 const istInput=timestamp=>new Date(timestamp+19800000).toISOString().slice(0,16);
-const dateLabel=value=>value?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(value+':00+05:30'))+' IST':'Choose pickup date and time';
+const dateLabel=value=>value?formatDateTime(value+':00+05:30')+' IST':'Choose pickup date and time';
 export function RentArrivalField({value,onChange}){
  const [open,setOpen]=useState(false),[date,setDate]=useState(''),[hour,setHour]=useState(9),[minute,setMinute]=useState(0),[period,setPeriod]=useState('AM'),[mode,setMode]=useState('hour');
  const [now,setNow]=useState(Date.now());

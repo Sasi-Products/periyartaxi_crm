@@ -1,3 +1,4 @@
+import {formatDate} from '../utils/formatDate.js';
 import DriverVerificationDocuments from '../components/DriverVerificationDocuments.jsx';
 import './DriverVerification.css';
 import DriverWalletPanel from '../components/DriverWalletPanel.jsx';
@@ -139,10 +140,10 @@ export default function Drivers() {
         <div><span>Employee ID</span><strong>{selected.profile?.employeeCode || '—'}</strong></div>
         <div><span>Login username</span><strong>{selected.username}</strong></div>
         <div><span>Phone</span><strong>{selected.mobile || '—'}</strong></div>
-        <div><span>Joining date</span><strong>{selected.profile?.joinedOn || '—'}</strong></div>
+        <div><span>Joining date</span><strong>{formatDate(selected.profile?.joinedOn)}</strong></div>
         <div><span>Experience</span><strong>{selected.profile?.experienceYears ?? '—'} years</strong></div>
         <div><span>License number</span><strong>{selected.profile?.licenseNumber || '—'}</strong></div>
-        <div><span>License expiry</span><strong>{selected.profile?.licenseExpiry || '—'}</strong></div>
+        <div><span>License expiry</span><strong>{formatDate(selected.profile?.licenseExpiry)}</strong></div>
         <div><span>Aadhaar last 4</span><strong>{selected.profile?.aadhaarLast4 ? '•••• ' + selected.profile.aadhaarLast4 : '—'}</strong></div>
         <div><span>Emergency contact</span><strong>{selected.profile?.emergencyName || '—'} · {selected.profile?.emergencyMobile || '—'}</strong></div>
         <div><span>Relationship</span><strong>{selected.profile?.emergencyRelation || '—'}</strong></div>

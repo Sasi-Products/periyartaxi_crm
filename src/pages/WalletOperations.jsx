@@ -1,3 +1,4 @@
+import {formatDateTime} from '../utils/formatDate.js';
 import {useEffect,useState,useRef} from 'react';
 import {api,errText} from '../lib/api';
 import {Button,Heading,Input,Panel,Alert,Loading} from '../components/UI';
@@ -7,7 +8,7 @@ import CustomerWalletReconciliation from '../components/CustomerWalletReconcilia
 import './WalletOperations.css';
 const empty={search:'',type:'',dateFrom:'',dateTo:'',sortBy:'newest'};
 const money=v=>v==null?'Not recorded':Number(v).toLocaleString('en-IN',{style:'currency',currency:'INR'});
-const time=v=>v?new Date(v).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'medium',timeZone:'Asia/Kolkata'})+' IST':'—';
+const time=formatDateTime;
 const types={customer:['RECHARGE','RIDE_DEBIT','RIDE_REVERSAL','RECHARGE_REFUND','ADJUSTMENT'],driver:['TRIP_EARNING','DEPOSIT','WITHDRAWAL','INCENTIVE','DEDUCTION','ADJUSTMENT']};
 function useQuery(url,params,revision){const [state,setState]=useState({loading:true});const key=JSON.stringify(params);useEffect(()=>{if(!url)return;const c=new AbortController();setState({loading:true});api.get(url,{params:JSON.parse(key),signal:c.signal}).then(({data})=>{if(!c.signal.aborted)setState({data})}).catch(e=>{if(!c.signal.aborted)setState({error:errText(e)})});return()=>c.abort()},[url,key,revision]);return state;}
 function Results({state,children}){return state.loading?<Loading/>:state.error?<Alert message={state.error}/>:state.data?children(state.data):null}

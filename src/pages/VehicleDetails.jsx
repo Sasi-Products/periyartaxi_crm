@@ -1,3 +1,4 @@
+import {formatDate} from '../utils/formatDate.js';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Pencil, Upload, CheckCircle2, Wrench, Gauge, FileText, Camera, Video, ShieldCheck, Plus } from 'lucide-react';
@@ -82,16 +83,16 @@ export default function VehicleDetails() {
     <div className="fleet-stats">
       <div><Gauge size={22}/><span>Current running KM</span><strong>{Number(vehicle.odometerKm || 0).toLocaleString('en-IN')} km</strong></div>
       <div><ShieldCheck size={22}/><span>Verification</span><strong><Status value={vehicle.verification}/></strong></div>
-      <div><Wrench size={22}/><span>Service due</span><strong>{due ? 'Attention needed' : vehicle.serviceDueKm ? `${Number(vehicle.serviceDueKm).toLocaleString('en-IN')} km` : vehicle.serviceDueDate || 'Not scheduled'}</strong></div>
+      <div><Wrench size={22}/><span>Service due</span><strong>{due ? 'Attention needed' : vehicle.serviceDueKm ? `${Number(vehicle.serviceDueKm).toLocaleString('en-IN')} km` : vehicle.serviceDueDate ? formatDate(vehicle.serviceDueDate) : 'Not scheduled'}</strong></div>
     </div>
     <Panel title="Owner and certificate snapshot" sub="Documents and expiry dates are tracked separately from the attached owner's commercial terms.">
       <div className="fleet-facts">
         <div><span>Owner type</span><strong>{vehicle.ownershipType === 'ATTACHED' ? 'Attached' : 'Company'}</strong></div>
         <div><span>Vehicle status</span><Status value={vehicle.vehicleStatus || 'AVAILABLE'}/></div>
-        <div><span>Insurance expiry</span><strong>{vehicle.insuranceExpiry || 'Not set'}</strong></div>
-        <div><span>Permit expiry</span><strong>{vehicle.permitExpiry || 'Not set'}</strong></div>
-        <div><span>PUC expiry</span><strong>{vehicle.pollutionExpiry || 'Not set'}</strong></div>
-        <div><span>Fitness expiry</span><strong>{vehicle.fitnessExpiry || 'Not set'}</strong></div>
+        <div><span>Insurance expiry</span><strong>{vehicle.insuranceExpiry ? formatDate(vehicle.insuranceExpiry) : 'Not set'}</strong></div>
+        <div><span>Permit expiry</span><strong>{vehicle.permitExpiry ? formatDate(vehicle.permitExpiry) : 'Not set'}</strong></div>
+        <div><span>PUC expiry</span><strong>{vehicle.pollutionExpiry ? formatDate(vehicle.pollutionExpiry) : 'Not set'}</strong></div>
+        <div><span>Fitness expiry</span><strong>{vehicle.fitnessExpiry ? formatDate(vehicle.fitnessExpiry) : 'Not set'}</strong></div>
         {vehicle.ownershipType === 'ATTACHED' && <>
           <div><span>Attached owner</span><strong>{vehicle.ownerDetails?.name || '—'}</strong></div>
           <div><span>Owner mobile</span><strong>{vehicle.ownerDetails?.mobile || '—'}</strong></div>
@@ -156,7 +157,7 @@ export default function VehicleDetails() {
       </Panel>
       <Panel title="Service and repair history">
         <DataTable headers={['Date', 'Type', 'Workshop', 'KM', 'Cost', 'Next due', 'Expense', 'Invoice']} rows={serviceHistory}
-          render={s => <><td>{s.serviceDate}</td><td><strong>{s.category.replaceAll('_', ' ')}</strong><small className="block muted">{s.description}</small></td><td>{s.workshop || '—'}</td><td>{s.odometerKm == null ? '—' : `${Number(s.odometerKm).toLocaleString('en-IN')} km`}</td><td>{currency(s.totalCost)}</td><td>{s.nextServiceKm ? `${s.nextServiceKm} km` : s.nextServiceDate || '—'}</td><td>{s.expenseId ? 'Expense linked' : 'Not linked'}</td><td>{s.invoiceDocument && <ProtectedFile path={`/api/vehicles/${id}/services/${s.id}/invoice`} label="Invoice"/>}<label className="fleet-upload-invoice"><Upload size={13}/>{uploading === `invoice-${s.id}` ? 'Uploading' : s.invoiceDocument ? 'Replace' : 'Add invoice'}<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={!!uploading} onChange={e => { uploadServiceInvoice(s.id, e.target.files?.[0]); e.target.value=''; }}/></label></td></>}/>
+          render={s => <><td>{formatDate(s.serviceDate)}</td><td><strong>{s.category.replaceAll('_', ' ')}</strong><small className="block muted">{s.description}</small></td><td>{s.workshop || '—'}</td><td>{s.odometerKm == null ? '—' : `${Number(s.odometerKm).toLocaleString('en-IN')} km`}</td><td>{currency(s.totalCost)}</td><td>{s.nextServiceKm ? `${s.nextServiceKm} km` : formatDate(s.nextServiceDate)}</td><td>{s.expenseId ? 'Expense linked' : 'Not linked'}</td><td>{s.invoiceDocument && <ProtectedFile path={`/api/vehicles/${id}/services/${s.id}/invoice`} label="Invoice"/>}<label className="fleet-upload-invoice"><Upload size={13}/>{uploading === `invoice-${s.id}` ? 'Uploading' : s.invoiceDocument ? 'Replace' : 'Add invoice'}<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={!!uploading} onChange={e => { uploadServiceInvoice(s.id, e.target.files?.[0]); e.target.value=''; }}/></label></td></>}/>
       </Panel>
     </>}
   </div>;
