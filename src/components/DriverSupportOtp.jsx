@@ -38,7 +38,7 @@ export default function DriverSupportOtp({ userId, disabled }) {
         { identityConfirmed: true, verificationReference: reference.trim() }, { signal: controller.signal });
       const code = String(data.code ?? '');
       const ttl = Number(data.expiresInSeconds);
-      if (!/^\\d{6}$/.test(code) || !Number.isFinite(ttl) || ttl <= 0 || ttl > 300) throw new Error('Invalid OTP response from server.');
+      if (!/^[0-9]{6}$/.test(code) || !Number.isFinite(ttl) || ttl <= 0 || ttl > 300) throw new Error('Invalid OTP response from server.');
       const deadline = started + ttl * 1000;
       if (deadline <= Date.now()) throw new Error('Code expired before it could be displayed.');
       setRemaining(Math.ceil((deadline - Date.now()) / 1000));
