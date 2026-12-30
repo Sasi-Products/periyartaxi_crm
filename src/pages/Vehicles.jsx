@@ -1,3 +1,4 @@
+import {Kpis} from '../design/Kpi';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
@@ -26,11 +27,7 @@ export default function Vehicles() {
     <Heading title="Fleet & vehicle management" sub="Manage company and attached cars, documents, videos, service records, owner agreements and odometer history."
       action={<Link className="btn primary" to="/vehicles/new"><Plus size={17}/> Add vehicle</Link>} />
     <Notice state={note}/>
-    <div className="fleet-stats">
-      <div><CarFront size={23}/><span>Total vehicles</span><strong>{vehicles.length}</strong></div>
-      <div><FileCheck2 size={23}/><span>Approved vehicles</span><strong>{vehicles.filter(v => v.verification === 'APPROVED').length}</strong></div>
-      <div><Wrench size={23}/><span>Service due</span><strong>{vehicles.filter(overdue).length}</strong></div>
-    </div>
+    <Kpis items={[{label:'Total vehicles',value:vehicles.length,icon:CarFront},{label:'Approved vehicles',value:vehicles.filter(v=>v.verification==='APPROVED').length,icon:FileCheck2},{label:'Service due',value:vehicles.filter(overdue).length,icon:Wrench,tone:'amber'},{label:'Attached vehicles',value:vehicles.filter(v=>v.ownershipType==='ATTACHED').length,icon:CarFront,tone:'violet'}]}/>
     <Panel title="Vehicle directory" sub="Select a vehicle to see every document, maintenance event and running kilometre reading.">
       <div className="fleet-filters">
         <Input label="Search registration, model or owner" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search vehicles" />

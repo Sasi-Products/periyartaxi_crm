@@ -1,3 +1,4 @@
+import {LanguagePreference} from '../components/LanguagePreference';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, CarFront, History, CalendarDays, Wallet, UserRound, Save, MapPin, Phone, ShieldCheck } from 'lucide-react';
@@ -35,7 +36,7 @@ export default function CustomerDetails() {
     try {
       const { data } = await api.get(`/customers/${id}`);
       setCustomer(data);
-      setForm({ name:data.name, customerType:data.profile?.customerType || 'INDIVIDUAL', preferredLanguage:data.profile?.preferredLanguage || 'TAMIL', alternateMobile:data.profile?.alternateMobile || '', address:data.profile?.address || '', notes:data.profile?.notes || '' });
+      setForm({ name:data.name, customerType:data.profile?.customerType || 'INDIVIDUAL', alternateMobile:data.profile?.alternateMobile || '', address:data.profile?.address || '', notes:data.profile?.notes || '' });
     } catch (error) { note.error(error); }
   }
   useEffect(() => { load(); }, [id]);
@@ -68,10 +69,11 @@ export default function CustomerDetails() {
     <div className="two-col">
       <Panel title="Customer profile" sub="Phone numbers used for OTP login cannot be changed by staff from this form.">
         <div className="customer-profile-data"><div><span>Registered phone</span><strong>{customer.mobile || (customer.unverifiedMobile ? `${customer.unverifiedMobile} · Unverified` : 'No mobile · Walk-in')}</strong></div><div><span>OTP phone verification</span><strong>{customer.profile?.mobileVerifiedAt ? 'Verified' : 'Not verified'}</strong></div><div><span>Registered</span><strong>{dateTime(customer.createdAt)}</strong></div><div><span>Account</span><Status value={customer.active ? 'ACTIVE' : 'INACTIVE'}/></div></div>
+        <div className="form-actions"><span>Preferred language</span><LanguagePreference key={id} person={customer} kind="customers" editable={user?.role==='SUPER_ADMIN'} onSaved={load}/></div>
         {form && <form onSubmit={save}><div className="form-grid">
           <Input label="Customer name" value={form.name} disabled={!editable} onChange={e=>setForm(f=>({...f,name:e.target.value}))} required/>
           <Input label="Customer type" as="select" value={form.customerType} disabled={!editable} onChange={e=>setForm(f=>({...f,customerType:e.target.value}))} options={[{value:'INDIVIDUAL',label:'Individual'},{value:'BUSINESS',label:'Business'}]}/>
-          <Input label="Preferred language" as="select" value={form.preferredLanguage} disabled={!editable} onChange={e=>setForm(f=>({...f,preferredLanguage:e.target.value}))} options={[{value:'TAMIL',label:'Tamil'},{value:'ENGLISH',label:'English'},{value:'OTHER',label:'Other'}]}/>
+
           <Input label="Alternate phone" type="tel" value={form.alternateMobile} disabled={!editable} onChange={e=>setForm(f=>({...f,alternateMobile:e.target.value}))}/>
           <div className="full"><Input label="Address" as="textarea" rows={2} value={form.address} disabled={!editable} onChange={e=>setForm(f=>({...f,address:e.target.value}))}/></div>
           <div className="full"><Input label="Private office notes" as="textarea" rows={3} value={form.notes} disabled={!editable} onChange={e=>setForm(f=>({...f,notes:e.target.value}))}/></div>

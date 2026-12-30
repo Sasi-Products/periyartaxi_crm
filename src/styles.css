@@ -124,3 +124,5 @@ table, input[type='number'], input[type='date'], input[type='time'],
 input[type='datetime-local'], .status {
   font-variant-numeric: tabular-nums;
 }
+
+.record-dialog{border:0;border-radius:16px;width:min(960px,calc(100vw - 32px));max-height:calc(100dvh - 40px);padding:0;color:#152332;background:#fff;box-shadow:0 20px 80px #0004;overflow:auto}.record-dialog::backdrop{background:#10192399}.record-dialog-head{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #e4e8ed;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 24px}.record-dialog-head h3{margin:0}.record-dialog-body{padding:24px;overflow-wrap:anywhere}.record-dialog-body form{display:grid;gap:12px}.record-dialog-body .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}.record-dialog-body .table-wrap{max-width:100%;overflow:auto}.record-dialog-body .btn{margin:3px}.record-dialog-body pre{white-space:pre-wrap;overflow-wrap:anywhere}

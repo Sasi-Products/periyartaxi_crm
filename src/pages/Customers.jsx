@@ -1,3 +1,7 @@
+import {Kpis} from '../design/Kpi';
+import {ExportTools} from '../design/TableExport';
+import {languageFilters} from '../utils/languages';
+import {LanguageBadge} from '../components/LanguagePreference';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, Plus, UserRound, History, CarFront, ArrowRight, Users, RefreshCcw } from 'lucide-react';
@@ -14,6 +18,7 @@ export default function Customers() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const [language,setLanguage]=useState('');
   const [source, setSource] = useState('ALL');
   const [branches, setBranches] = useState([]);
   const [branchId, setBranchId] = useState('');
@@ -27,34 +32,32 @@ export default function Customers() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await api.get('/customers', { params: { q: search.trim(), source, page, pageSize: 20, ...(branchId ? { branchId } : {}) } });
+      const { data } = await api.get('/customers', { params: { q: search.trim(), source, ...(language?{preferredLanguage:language}:{}), page, pageSize: 20, ...(branchId ? { branchId } : {}) } });
       setRows(data.rows || []);
       setTotal(data.total || 0);
     } catch (error) { note.error(error); }
     finally { setLoading(false); }
-  }, [search, source, page, branchId]);
+  }, [search, source, page, branchId, language]);
   useEffect(() => { const timer = setTimeout(load, 250); return () => clearTimeout(timer); }, [load]);
   const completed = rows.reduce((n, x) => n + Number(x.summary?.completedRides || 0), 0);
   const rides = rows.reduce((n, x) => n + Number(x.summary?.totalRides || 0), 0);
   return <>
     <Heading title="Customer management" sub="Customers from the mobile app and those registered at the branch counter. View every linked ride in one place." action={canCreate && <Link to="/customers/new" className="btn primary"><Plus size={17}/> Add customer</Link>}/>
     <Notice state={note}/>
-    <div className="customer-overview">
-      <div><span>Matching customers</span><strong>{total.toLocaleString('en-IN')}</strong></div>
-      <div><span>Rides on this page</span><strong>{rides}</strong></div>
-      <div><span>Completed rides on this page</span><strong>{completed}</strong></div>
-    </div>
+    <Kpis items={[{label:'Matching customers',value:total,detail:'Current server filters',icon:Users},{label:'Rides on this page',value:rides,icon:CarFront},{label:'Completed on this page',value:completed,icon:History},{label:'Active accounts on this page',value:rows.filter(r=>r.active!==false).length,icon:UserRound}]}/>
     <Panel title="Customer directory" sub="Search names and mobile numbers. A customer can have multiple bookings from either channel." action={<Link className="btn secondary" to="/customers/unlinked"><History size={16}/> Unlinked old bookings</Link>}>
       <div className="customer-filters">
         <label className="customer-search"><Search size={18}/><input value={search} placeholder="Search customer name or mobile" onChange={e => { setPage(1); setSearch(e.target.value); }}/></label>
         <Input label="Registration source" as="select" value={source} onChange={e => { setPage(1); setSource(e.target.value); }} options={[{value:'ALL',label:'All sources'},...Object.entries(sourceLabel).map(([value,label]) => ({value,label}))]}/>
         {user?.role === 'SUPER_ADMIN' && <Input label="Branch" as="select" value={branchId} onChange={e => { setPage(1); setBranchId(e.target.value); }} options={[{value:'',label:'All branches'},...branches.map(b => ({value:b.id,label:b.name}))]}/>}
-        <Button kind="secondary" onClick={load}><RefreshCcw size={16}/> Refresh</Button>
+        <Input label="Language" as="select" options={languageFilters} value={language} onChange={e=>{setPage(1);setLanguage(e.target.value)}}/>
+        <Button kind="secondary" onClick={load}><RefreshCcw size={16}/> Refresh</Button><ExportTools title="Periyar-customers-current-page" headers={["Customer","Mobile","Source","Rides","Completed","Completed fare","Registered"]} rows={rows.map(r=>[r.name,r.mobile||"",sourceLabel[r.profile?.createdVia]||"Existing",r.summary?.totalRides||0,r.summary?.completedRides||0,Number(r.summary?.completedFare||0),dateTime(r.createdAt)])}/>
       </div>
-      <div className="table-wrap"><table><thead><tr><th>Customer</th><th>Source</th><th>Rides</th><th>Completed fare</th><th>Registered</th><th>Actions</th></tr></thead><tbody>
+      <div className="table-wrap"><table><thead><tr><th>Customer</th><th>Source</th><th>Language</th><th>Rides</th><th>Completed fare</th><th>Registered</th><th>Actions</th></tr></thead><tbody>
         {rows.map(row => <tr key={row.id}>
           <td><div className="customer-person"><span className="customer-avatar"><UserRound size={20}/></span><div><strong>{row.name}</strong><small>{row.mobile || (row.unverifiedMobile ? `${row.unverifiedMobile} · Unverified` : 'Walk-in · No phone')} · PT-CUS-{String(row.id).padStart(5,'0')}</small></div></div></td>
           <td><span className="customer-channel">{sourceLabel[row.profile?.createdVia] || 'Existing record'}</span></td>
+          <td><LanguageBadge person={row}/></td>
           <td><strong>{row.summary?.totalRides || 0}</strong><small className="block muted">{row.summary?.completedRides || 0} completed</small></td>
           <td>{currency(row.summary?.completedFare)}</td>
           <td>{dateTime(row.createdAt)}</td>

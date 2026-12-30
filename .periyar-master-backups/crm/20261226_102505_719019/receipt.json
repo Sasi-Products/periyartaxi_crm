@@ -1,0 +1,30 @@
+{
+  "root": "/Users/sasidharan/Desktop/Websites/Periyar Taxi/Periyar_Taxi_Frontend",
+  "kind": "crm",
+  "zipSha256": "c821f8beebbe1417b22a49654f8ea3e3bfb309e431462ec633c207fd42660e08",
+  "sourceBackup": "/Users/sasidharan/Desktop/Websites/Periyar Taxi/Periyar_Taxi_Frontend/.periyar-master-backups/crm/20261226_102505_719019/source-snapshot.zip",
+  "files": {
+    "deployment/apply_phase1.py": {
+      "existed": false,
+      "installedHash": "6821f1cfc448741554f1b314a4cce0c1d6e511cf5431ffeb02914252c0d29614"
+    },
+    "src/App.jsx": {
+      "existed": true,
+      "installedHash": "d99c45e900600e1ac6d7d53363b9a53f6fcfdc38fbb3a528cc2b8eed3283277c",
+      "beforeHash": "d6918ef568936d6085f04aa89c0a14f82d8257daeffbca2b910f8495551b7f86"
+    },
+    "src/components/Layout.jsx": {
+      "existed": true,
+      "installedHash": "cc8a10457df6680c45083ea9d22ad576eca30ee1298d3c242ac1bcdfb60c0f27",
+      "beforeHash": "be45a9d310c69f4ce7d670791c57c70cf498ad889e6e230f841ee8ba74e01b61"
+    },
+    "src/pages/Phase1Control.jsx": {
+      "existed": false,
+      "installedHash": "5ac68f934049db99b99f75217ae33f5bfce60d2edd336757e21f9d89c4e08f38"
+    },
+    "deployment/phase1-manifest.json": {
+      "existed": false,
+      "installedHash": "f9aaf72274ecff11f9695aeef217cf9109d4dd04ef70df2985d573b5112f0369"
+    }
+  }
+}

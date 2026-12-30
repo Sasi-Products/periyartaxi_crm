@@ -8,10 +8,10 @@ import './AdminDriverDuty.css';
 const ACTIONS={
   START:{title:'Start duty',description:'Confirm the driver is ready to begin the operational shift.',check:'I confirm the driver is ready to start duty.',success:'Duty started. Confirm the driver’s current location next.'},
   END:{title:'End duty',description:'End the operational shift and stop new booking availability. The manual position will be cleared.',check:'I confirm the driver has finished duty.',success:'Duty ended.'},
-  LOCATION:{title:'Save confirmed location',description:'Confirm this is the driver’s actual current position. Manual positions expire after 15 minutes or at shift end.',check:'I confirm this is the driver’s current location.',success:'Driver location saved.'},
+  LOCATION:{title:'Save confirmed location',description:'Confirm this is the driver’s actual current position. Manual positions expire after 15 minutes.',check:'I confirm this is the driver’s current location.',success:'Driver location saved.'},
   CLEAR:{title:'Clear manual location',description:'Remove the manually confirmed position. Fresh device GPS can still be used.',check:'I confirm this manual position should be removed.',success:'Manual location cleared.'},
   AVAILABLE:{title:'Mark available',description:'Confirm the driver is ready to accept new bookings. All dispatch checks still apply.',check:'I confirm the driver is ready to accept new bookings.',success:'Driver marked available.'},
-  UNAVAILABLE:{title:'Mark unavailable',description:'Stop new booking offers without ending the current duty shift.',check:'I confirm the driver should stop receiving new bookings.',success:'Driver marked unavailable.'}
+  UNAVAILABLE:{title:'Mark unavailable',description:'Stop new booking offers without changing attendance.',check:'I confirm the driver should stop receiving new bookings.',success:'Driver marked unavailable.'}
 };
 const initialForm=()=>({method:'',note:'',confirmed:false,hours:'8'});
 const methods=[{value:'',label:'Select how you confirmed'},{value:'PHONE',label:'Confirmed by phone'},{value:'PERSON',label:'Confirmed in person'},{value:'OTHER',label:'Other confirmation'}];
@@ -27,7 +27,7 @@ function actionBlock(action,data){
   if(['START','LOCATION','AVAILABLE'].includes(action)&&data.profileBlock)return data.profileBlock;
   if(['START','END','LOCATION','AVAILABLE'].includes(action)&&data.occupied)return 'Driver has an unfinished ride';
   if(action==='START'&&data.shift)return 'Driver is already on duty';
-  if(['END','LOCATION','AVAILABLE'].includes(action)&&!data.shift)return 'Start duty first';
+  if(action==='END'&&!data.shift)return 'No attendance shift to end';
   if(action==='AVAILABLE'&&data.available)return 'Driver is already marked available';
   if(action==='AVAILABLE'&&(!data.locationSource||data.locationSource==='NONE'))return 'Confirm current location or obtain fresh GPS first';
   if(action==='UNAVAILABLE'&&!data.available)return 'Driver is already unavailable';
@@ -85,28 +85,26 @@ export default function AdminDriverDuty({driver,onClose,onChanged}) {
   const manual=data?.manualPosition;
   const actionButton=(next,children,kind='primary')=>{const block=actionBlock(next,data);return <Button type="button" kind={kind} disabled={busy||!!action||!!block} title={block||undefined} onClick={()=>open(next)}>{children}</Button>};
   const blocker=next=>{const reason=actionBlock(next,data);return reason?<small className="muted admin-duty-block">{reason}</small>:null;};
-  return <div ref={top} style={{scrollMarginTop:16}}><Panel title={`Duty & location — ${driver.name}`} sub="Super Admin operational controls. Attendance and payroll are maintained separately." action={<Button kind="secondary" disabled={busy||!!action} onClick={onClose}>Close</Button>}>
+  return <div ref={top} style={{scrollMarginTop:16}}><Panel title={`Availability & location — ${driver.name}`} sub="Super Admin operational controls. Attendance and payroll are maintained separately." action={<Button kind="secondary" disabled={busy||!!action} onClick={onClose}>Close</Button>}>
     <Notice state={notice}/>
     {!data?<p className="muted">Loading duty status… <Button kind="secondary" onClick={load}>Retry</Button></p>:<>
       <div className="driver-review-summary">
         <div><span>Branch</span><strong>{data.branch?.name||'Not assigned'}</strong></div>
         <div><span>Duty</span><Status value={data.shift?'ON DUTY':'OFF DUTY'}/>{data.shift&&<small>Ends: {data.shift.endsAt?dateTime(data.shift.endsAt):'Manual clock-out'}</small>}</div>
         <div><span>Accept new bookings</span><Status value={data.available?'AVAILABLE':'OFFLINE'}/></div>
-        <div><span>Location source</span><strong>{data.locationSource==='GPS'?'Device GPS':data.locationSource==='ADMIN_CONFIRMED'?'Admin confirmed (not live GPS)':'Unavailable or expired'}</strong></div>
+        <div><span>Location source</span><strong>{data.locationSource==='GPS'?'Device GPS':data.locationSource==='DRIVER_CONFIRMED'?'Driver selected (not live GPS)':data.locationSource==='ADMIN_CONFIRMED'?'Admin confirmed (not live GPS)':'Unavailable or expired'}</strong></div>
         <div><span>Assigned vehicle</span><strong>{data.vehicle?`${data.vehicle.registration} · ${data.vehicle.type}`:'Not assigned'}</strong>{data.vehicle&&<small>Until {dateTime(data.vehicle.endsAt)}</small>}</div>
         <div><span>Dispatch readiness</span><strong>{data.blocks.length?'Not ready':data.vehicleIssue?'Taxi not ready':'Ready for pickup checks'}</strong></div>
       </div>
       {data.blocks.length>0&&<div className="notice info"><div><strong>Current blockers</strong><ul style={{margin:'6px 0',paddingLeft:20}}>{data.blocks.map(b=><li key={b}>{b}</li>)}</ul></div></div>}
       {data.vehicleIssue&&<p className="muted">Taxi services: {data.vehicleIssue}. Driver hire and valet have their own rules.</p>}
       <div className="admin-duty-steps">
-        <section className="admin-duty-step"><div className="admin-duty-step-heading"><span className="admin-duty-step-icon"><Clock3 size={20}/></span><div><h3>1. Operational duty</h3><p>Start or end the driver's working shift.</p></div>{data.shift&&<CheckCircle2 size={20} className="admin-duty-ok"/>}</div>
-          <div className="admin-duty-buttons">{data.shift?actionButton('END','End duty','secondary'):actionButton('START','Start duty')}<Button kind="secondary" disabled={busy||!!action} onClick={load}><RefreshCcw size={16}/> Refresh status</Button></div>{blocker(data.shift?'END':'START')}
-        </section>
-        <section className="admin-duty-step"><div className="admin-duty-step-heading"><span className="admin-duty-step-icon"><MapPin size={20}/></span><div><h3>2. Current location</h3><p>Confirm the driver's actual position. Valid for up to 15 minutes; fresh GPS takes priority.</p></div>{data.locationSource!=='NONE'&&<CheckCircle2 size={20} className="admin-duty-ok"/>}</div>
-          {manual&&<div className="admin-duty-position"><strong>{manual.address}</strong><small>Confirmed {dateTime(manual.confirmedAt)} · {manual.current?`Expires ${dateTime(manual.expiresAt)}`:'Expired / no longer valid'}</small></div>}
+        
+        <section className="admin-duty-step"><div className="admin-duty-step-heading"><span className="admin-duty-step-icon"><MapPin size={20}/></span><div><h3>Current location</h3><p>Confirm the driver's actual position. Valid for up to 15 minutes; driver-selected positions take priority until cleared.</p></div>{data.locationSource!=='NONE'&&<CheckCircle2 size={20} className="admin-duty-ok"/>}</div>
+          {manual&&<div className="admin-duty-position"><strong>{manual.address} · {manual.source==='DRIVER_CONFIRMED'?'Driver selected':'Admin confirmed'}</strong><small>Confirmed {dateTime(manual.confirmedAt)} · {manual.current?`Expires ${dateTime(manual.expiresAt)}`:'Expired / no longer valid'}</small></div>}
           <div className="admin-duty-buttons">{actionButton('LOCATION',<><MapPin size={16}/> {manual?'Update location on map':'Choose location on map'}</>)}{manual&&actionButton('CLEAR','Clear manual location','secondary')}</div>{blocker('LOCATION')}
         </section>
-        <section className="admin-duty-step"><div className="admin-duty-step-heading"><span className="admin-duty-step-icon"><Power size={20}/></span><div><h3>3. Booking availability</h3><p>{data.available?'Accepting new bookings, subject to dispatch checks.':'Enable bookings once duty and location are ready.'}</p></div>{data.available&&<CheckCircle2 size={20} className="admin-duty-ok"/>}</div>
+        <section className="admin-duty-step"><div className="admin-duty-step-heading"><span className="admin-duty-step-icon"><Power size={20}/></span><div><h3>Booking availability</h3><p>{data.available?'Accepting new bookings, subject to dispatch checks.':'Enable bookings once location is ready.'}</p></div>{data.available&&<CheckCircle2 size={20} className="admin-duty-ok"/>}</div>
           <div className="admin-duty-buttons">{data.available?actionButton('UNAVAILABLE','Mark unavailable','secondary'):actionButton('AVAILABLE','Mark available')}</div>{blocker(data.available?'UNAVAILABLE':'AVAILABLE')}
         </section>
       </div>

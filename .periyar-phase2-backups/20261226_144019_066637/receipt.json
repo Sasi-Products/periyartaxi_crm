@@ -1,0 +1,33 @@
+{
+  "project": "/Users/sasidharan/Desktop/Websites/Periyar Taxi/Periyar_Taxi_Frontend",
+  "files": {
+    "src/App.jsx": {
+      "before": "25e8400c1297e76e7606f897b04deade1f2a06595984700ed7cbb67a279109e9",
+      "after": "d6918ef568936d6085f04aa89c0a14f82d8257daeffbca2b910f8495551b7f86"
+    },
+    "src/components/FinancialActions.jsx": {
+      "before": null,
+      "after": "89bbf9717ed457d18f9c58ae505601848ecc5827d633d8629484c61c44e2a89b"
+    },
+    "src/components/FinancialBreakdown.jsx": {
+      "before": null,
+      "after": "f374a43f1aa385a18946ee18637e4f68e47a583c4559dc9456472d4304a3f5ce"
+    },
+    "src/components/Layout.jsx": {
+      "before": "4fef4e8ce86bb5a8ad6c31849d37ef28a160f1139fc6a3a0e136e336b5765df8",
+      "after": "be45a9d310c69f4ce7d670791c57c70cf498ad889e6e230f841ee8ba74e01b61"
+    },
+    "src/pages/Booking.jsx": {
+      "before": "26f383586220c9bafc81cbf5577b3234441f7c5816518b6354c4ea43a200aa18",
+      "after": "6b47944a4756c1505cbfe47aac5ca0fa975f8e48788d22b5c1b6b7e78fe0354b"
+    },
+    "src/pages/FinanceEngine.jsx": {
+      "before": null,
+      "after": "685c8afc43eb9f5e251ec466a8c930f697b796b613fb79546bddd048e9574d9c"
+    },
+    "src/pages/Trips.jsx": {
+      "before": "ba69059ab0937f91dae321cedccabcd64b2219e1a51a1ac53095c2f19e51195c",
+      "after": "71671166a1e191e0729c5294f1c2ade9502eb3eaebe763005a402169dd12d750"
+    }
+  }
+}

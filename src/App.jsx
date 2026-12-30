@@ -1,3 +1,11 @@
+import {Companies,CompanyDetails,FleetHR,Accounting} from './corporate/Workspace.jsx';
+import ProjectGuide from './pages/ProjectGuide.jsx';
+import Owners from './pages/Owners.jsx';
+import PaymentCentre from './pages/PaymentCentre.jsx';
+import AttendanceReview from './pages/AttendanceReview.jsx';
+import CollectionControl from './pages/CollectionControl.jsx';
+import Phase1Control from './pages/Phase1Control.jsx';
+import FinanceEngine from './pages/FinanceEngine.jsx';
 import DriverPayouts from './pages/DriverPayouts.jsx';
 import SupportRequests from './pages/SupportRequests.jsx';
 import RewardsOperations from './pages/RewardsOperations.jsx';
@@ -18,9 +26,20 @@ const ADMIN=['ADMIN','SUPER_ADMIN'];
 function Router(){const {user,token}=useAuth();return <Routes><Route path="/login" element={token&&user?<Navigate to={start(user)} replace/>:<Login/>}/><Route element={<Gate><Layout/></Gate>}>
  <Route index element={<Start/>}/>
  <Route path="change-password" element={<ChangePassword/>}/>
+ <Route path="guide" element={<Gate roles={ADMIN}><ProjectGuide/></Gate>}/>
+ <Route path="corporate" element={<Gate roles={ADMIN} permission="corporate.view"><Companies/></Gate>}/>
+ <Route path="corporate/:id" element={<Gate roles={ADMIN} permission="corporate.view"><CompanyDetails/></Gate>}/>
+ <Route path="fleet-management" element={<Gate roles={ADMIN} permission="fleet.view"><FleetHR key="fleet" mode="fleet"/></Gate>}/>
+ <Route path="driver-performance" element={<Gate roles={ADMIN} permission="hr.view"><FleetHR key="hr" mode="hr"/></Gate>}/>
+ <Route path="operational-accounts" element={<Gate roles={ADMIN} permission="finance.view"><Accounting/></Gate>}/>
  <Route path="dashboard" element={<Gate roles={ADMIN} permission="dashboard.view"><Dashboard/></Gate>}/>
  <Route path="booking" element={<Gate roles={ADMIN} permission="trips.manage"><Booking/></Gate>}/>
  <Route path="branches" element={<Gate roles={['SUPER_ADMIN']}><Branches/></Gate>}/>
+ <Route path="payment-centre" element={<Gate roles={['SUPER_ADMIN']}><PaymentCentre/></Gate>}/>
+ <Route path="attendance-review" element={<Gate roles={['SUPER_ADMIN']}><AttendanceReview/></Gate>}/>
+ <Route path="collection-control" element={<Gate roles={['SUPER_ADMIN']}><CollectionControl/></Gate>}/>
+ <Route path="financial-control" element={<Gate roles={['SUPER_ADMIN']}><Phase1Control/></Gate>}/>
+ <Route path="finance-engine" element={<Gate roles={['SUPER_ADMIN']}><FinanceEngine/></Gate>}/>
  <Route path="pricing" element={<Gate roles={['SUPER_ADMIN']}><Pricing/></Gate>}/>
  <Route path="customers" element={<Gate roles={ADMIN} permission="customers.view"><Customers/></Gate>}/>
  <Route path="customers/new" element={<Gate roles={ADMIN} permission="customers.manage"><CustomerForm/></Gate>}/>
@@ -38,6 +57,7 @@ function Router(){const {user,token}=useAuth();return <Routes><Route path="/logi
  <Route path="drivers" element={<Gate roles={ADMIN} permission="drivers.manage"><Drivers/></Gate>}/>
  <Route path="drivers/:id/edit" element={<Gate roles={ADMIN} permission="drivers.manage"><CreateDriver/></Gate>}/>
  <Route path="drivers/new" element={<Gate roles={ADMIN} permission="drivers.manage"><CreateDriver/></Gate>}/>
+ <Route path="owners" element={<Gate roles={ADMIN} permission="owners.manage"><Owners/></Gate>}/>
  <Route path="assignments" element={<Gate roles={ADMIN} permission="assignments.manage"><Assignments/></Gate>}/>
  <Route path="trips" element={<Gate roles={ADMIN} permission="trips.view"><Trips/></Gate>}/>
  <Route path="trips/:id" element={<Gate roles={ADMIN} permission="trips.view"><TripDetails/></Gate>}/>

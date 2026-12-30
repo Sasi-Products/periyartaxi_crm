@@ -1,0 +1,52 @@
+{
+  "root": "/Users/sasidharan/Desktop/Websites/Periyar Taxi/Periyar_Taxi_Frontend",
+  "project": "crm",
+  "zipSha256": "b3029c43454dd6d0660a2e634e191c5e260b6d27cb58797809eb4a83726152a8",
+  "state": "APPLIED",
+  "files": {
+    "src/lib/phase2.js": {
+      "before": null,
+      "installed": "778713f49afb9b3b70d8ae09006c4db0fba7882053f5df9dbfd936cb3a48ac8f"
+    },
+    "src/pages/PaymentCentre.jsx": {
+      "before": null,
+      "installed": "07caa05127fbe1c649ca90eb54a667166e343faf9d2f697d643622c34c804205"
+    },
+    "src/pages/AttendanceReview.jsx": {
+      "before": null,
+      "installed": "9d6fcc0dad356cacf38cfc0b355002d2cf34cebeeb0fb141435c16b3dfc84a82"
+    },
+    "src/pages/CollectionControl.jsx": {
+      "before": null,
+      "installed": "1574ef5c28f47e40fc44dc925dcd35be1085f17eef86e406c25f556f58da9701"
+    },
+    "src/pages/phase2.css": {
+      "before": null,
+      "installed": "251a828a7c709c79898639b69922c2d5145f11123f65ecca39161c3c710aa954"
+    },
+    "src/App.jsx": {
+      "before": "d99c45e900600e1ac6d7d53363b9a53f6fcfdc38fbb3a528cc2b8eed3283277c",
+      "installed": "f6a9add809b993c849a981c318a28896df211ac374670a1487a7db7b7d5c51e0"
+    },
+    "src/components/Layout.jsx": {
+      "before": "cc8a10457df6680c45083ea9d22ad576eca30ee1298d3c242ac1bcdfb60c0f27",
+      "installed": "3070e89a8e0fe3e11d22505bba75d87187c39ff332f0b01edfe4e0f640c69c9d"
+    },
+    "src/pages/Owners.jsx": {
+      "before": null,
+      "installed": "f247652d28fc57aaa5cd6d5437428167562981ce972b04280bd2a174d4099a6c"
+    },
+    "tests/phase2.test.mjs": {
+      "before": null,
+      "installed": "e1324ea0868a4fced8b5d5ff8d3e5af13c03e113942f46e3a7f7bce9d30b7a9b"
+    },
+    "deployment/apply_phase2.py": {
+      "before": null,
+      "installed": "f7bf42543930f34b8cb1f05bce6b37e8ece0034f2fd2c02a69e8bb6a2403383f"
+    },
+    "deployment/phase2-manifest.json": {
+      "before": null,
+      "installed": "511a2d92845fb8c5da3d56f72072108b3899bdfd26b99fdd1f5bf2952ead6c7d"
+    }
+  }
+}

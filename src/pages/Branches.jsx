@@ -1,3 +1,4 @@
+import {Kpis} from '../design/Kpi';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   GoogleMap,
@@ -304,6 +305,7 @@ export default function Branches() {
           </Button>
         }
       />
+      <Kpis items={[{label:"Registered branches",value:branches.length},{label:"Active branches",value:branches.filter(b=>b.active!==false).length},{label:"Boundary configured",value:branches.filter(b=>Array.isArray(b.polygon)&&b.polygon.length>=3).length}]}/>
       <Notice state={note} />
 
       <div className="two-col">
@@ -350,7 +352,7 @@ export default function Branches() {
               padding: 16,
             }}>
               <div style={{ fontSize: 13, color: '#666f7d', marginBottom: 12 }}>
-                Selected: {center.lat.toFixed(6)}, {center.lng.toFixed(6)}
+                Branch center selected
               </div>
               <ModeButton
                 active={mode === 'center'}
@@ -368,7 +370,7 @@ export default function Branches() {
           <div style={{marginBottom:24,border:'1px solid #dce1e8',borderRadius:12,padding:16}}>
             <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:12}}><MapPin size={18}/><strong>Outstation depot / bus stand</strong></div>
             <Input label="Depot name / address" value={form.depotAddress||''} onChange={event=>update('depotAddress',event.target.value)} placeholder="Example: Erode Bus Stand" />
-            <p style={{fontSize:13,color:'#596577'}}>Location: {depot?`${depot.lat.toFixed(6)}, ${depot.lng.toFixed(6)}`:'Not yet selected — Outstation quotation unavailable'}</p>
+            <p style={{fontSize:13,color:'#596577'}}>Location: {depot?'Depot selected on map':'Not yet selected — Outstation quotation unavailable'}</p>
             <ModeButton active={mode==='depot'} icon={MapPin} onClick={()=>switchMode('depot')}>Pick depot on map</ModeButton>
             <p className="muted">This is the taxi operating depot, not necessarily the local service-boundary center. Empty pickup and return km are charged from here.</p>
           </div>

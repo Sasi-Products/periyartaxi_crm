@@ -74,7 +74,7 @@ export default function TripEvidence({ ride, onChanged }) {
   };
   const hasMobile = !noPhone;
   return <>
-    <Panel title="Live running and waiting times" sub="Running time excludes approved passenger stops; GPS moving/stationary readings are measured when tracking is available.">
+    <Panel title={ride.status==='COMPLETED'?'Recorded trip time and distance':'Live running and waiting times'} sub="Running time excludes approved passenger stops; GPS moving/stationary readings are measured when tracking is available.">
       <div className="trip-meter-grid">
         <div><Clock3 size={19}/><small>Total elapsed</small><strong>{duration(state?.elapsedSeconds)}</strong></div>
         <div><Flag size={19}/><small>Running (excluding waits)</small><strong>{duration(state?.runningSeconds)}</strong></div>
@@ -100,7 +100,7 @@ export default function TripEvidence({ ride, onChanged }) {
       </div><p className="muted">Depot: {d.depot?.address||'Branch depot'} · Source: {d.passengerDistanceSource||d.source} · Status: {d.status}. The below/above-100-km rate is based on total billable distance.</p>{d.status==='REQUIRES_RETURN_ROUTE_REVIEW'&&<div className="notice info">The adjusted drop's road route could not be obtained. Review before issuing the final invoice.</div>}</>})()}
       {admin&&['IN_PROGRESS','COMPLETED'].includes(ride.status)&&<div style={{borderTop:'1px solid #e7e8ea',marginTop:14,paddingTop:14}}>
         <strong>Customer gets down somewhere else?</strong><p className="muted">Select the actual drop location on Google Maps. Empty return kilometres will be recalculated to the same branch depot. This action is audited.</p>
-        <div className="form-actions"><Button kind="secondary" onClick={()=>setDropPickerOpen(true)}><MapPin size={16}/> Choose actual drop on map</Button>{actualDrop&&<span>{actualDrop.address||`${actualDrop.lat.toFixed(5)}, ${actualDrop.lng.toFixed(5)}`}</span>}</div>
+        <div className="form-actions"><Button kind="secondary" onClick={()=>setDropPickerOpen(true)}><MapPin size={16}/> Choose actual drop on map</Button>{actualDrop&&<span>{actualDrop.address||'Selected map location'}</span>}</div>
         <Input label="Reason / evidence of changed drop" value={actualDropReason} onChange={e=>setActualDropReason(e.target.value)} placeholder="Passenger was dropped 10 km before the depot"/>
         <Button kind="secondary" disabled={busy||!actualDrop||actualDropReason.trim().length<12} onClick={async()=>{
           setBusy(true);try{await api.patch(`/trips/${ride.id}/actual-dropoff`,{actualDropoff:{lat:actualDrop.lat,lng:actualDrop.lng},reason:actualDropReason});note.success('Actual drop saved and fare recalculated');await reload();if(onChanged)onChanged();}catch(e){note.error(e)}finally{setBusy(false)}

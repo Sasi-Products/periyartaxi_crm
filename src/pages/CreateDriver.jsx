@@ -260,7 +260,7 @@ export default function CreateDriver() {
           <p>Optional map pin based on the permanent address. Click once to store the precise home location; live duty location will still come from the driver's phone.</p>
           <MapCanvas center={homePosition || initialMapCenter} marker={homePosition} height={290} zoom={12}
             onClick={({ lat, lng }) => setForm((current) => ({ ...current, homeLat: Number(lat.toFixed(7)), homeLng: Number(lng.toFixed(7)) }))}/>
-          <div className="driver-home-coordinates"><span>{homePosition ? `Home location selected: ${homePosition.lat.toFixed(6)}, ${homePosition.lng.toFixed(6)}` : 'No home map pin selected'}</span>
+          <div className="driver-home-coordinates"><span>{homePosition ? 'Home location selected' : 'No home map pin selected'}</span>
             {homePosition && <button type="button" onClick={() => setForm((current) => ({ ...current, homeLat: '', homeLng: '' }))}>Clear pin</button>}</div>
         </div>
       </Panel>

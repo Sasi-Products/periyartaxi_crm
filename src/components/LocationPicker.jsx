@@ -1,3 +1,4 @@
+import {locationLabel} from '../utils/locationLabel.js';
 import { useMemo, useRef, useState } from 'react';
 import { GoogleMap, Marker } from '@react-google-maps/api';
 import { Check, Crosshair, MapPin, Navigation, Search, X } from 'lucide-react';
@@ -6,12 +7,12 @@ import { PlaceField } from './Maps.jsx';
 
 const fallbackCenter = { lat: 11.341, lng: 77.7172 };
 const valid = point => point?.lat != null && point?.lng != null && point.lat !== "" && point.lng !== "" && Number.isFinite(Number(point?.lat)) && Number.isFinite(Number(point?.lng)) && Math.abs(Number(point.lat)) <= 90 && Math.abs(Number(point.lng)) <= 180;
-const format = p => `${Number(p.lat).toFixed(5)}, ${Number(p.lng).toFixed(5)}`;
+const format = () => 'Selected map location';
 
 export default function LocationPicker({ title = 'Choose location on map', value, fallback, onPick, onClose, allowMyLocation = true, confirmation }) {
   const start = useMemo(() => valid(value) ? { lat: Number(value.lat), lng: Number(value.lng) } : valid(fallback) ? { lat: Number(fallback.lat), lng: Number(fallback.lng) } : fallbackCenter, []);
   const [selected, setSelected] = useState(valid(value) ? { ...value, lat: Number(value.lat), lng: Number(value.lng) } : null);
-  const [address, setAddress] = useState(value?.address || '');
+  const [address, setAddress] = useState(value?.address?locationLabel(value.address):'');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const submitting = useRef(false);
@@ -30,11 +31,11 @@ export default function LocationPicker({ title = 'Choose location on map', value
       const geocoder = new window.google.maps.Geocoder();
       const result = await geocoder.geocode({ location: chosen });
       if (selectionVersion.current !== version) return;
-      const text = result.results?.[0]?.formatted_address || `Pinned location (${format(chosen)})`;
+      const text = result.results?.[0]?.formatted_address || 'Pinned location';
       setSelected({ ...chosen, address: text }); setAddress(text);
     } catch {
       if (selectionVersion.current !== version) return;
-      const text = `Pinned location (${format(chosen)})`;
+      const text = 'Pinned location';
       setSelected({ ...chosen, address: text }); setAddress(text);
     } finally { if (selectionVersion.current === version) setLoading(false); }
   };
@@ -62,7 +63,7 @@ export default function LocationPicker({ title = 'Choose location on map', value
     if (submitting.current || locked || loading || (confirmation && !confirmation.ready)) return;
     // A chosen point, NOT the map default center, must be confirmed.
     if (!selected || !valid(selected)) return setError('Tap on the map or choose Use map center before confirming');
-    const point = { lat: Number(selected.lat), lng: Number(selected.lng), address: selected.address || address || `Pinned location (${format(selected)})` };
+    const point = { lat: Number(selected.lat), lng: Number(selected.lng), address: selected.address || address || 'Pinned location' };
     if (!confirmation) { onPick(point); onClose(); return; }
     submitting.current = true; setError('');
     try {
@@ -85,7 +86,7 @@ export default function LocationPicker({ title = 'Choose location on map', value
         </GoogleMap><div className="location-picker-crosshair"><Crosshair size={26}/></div></div>}
       <div className="location-picker-toolbar"><Button kind="secondary" onClick={chooseCenter} disabled={!available || locked}><Crosshair size={16}/> Use map center</Button>
         {allowMyLocation&&<Button kind="secondary" onClick={myLocation} disabled={!available || locked}><Navigation size={16}/> My current location</Button>}</div>
-      {selected && <div className="location-picker-selection"><MapPin size={17}/><div><strong>Selected place</strong><span>{selected.address || address || format(selected)}</span></div></div>}
+      {selected && <div className="location-picker-selection"><MapPin size={17}/><div><strong>Selected place</strong><span>{locationLabel(selected.address || address,format(selected))}</span></div></div>}
       {confirmation && <div className="location-picker-confirmation">{confirmation.content}</div>}
       {(error || confirmation?.error) && <div className="notice error" role="alert">{confirmation?.error || error}</div>}
       <div className="location-picker-footer"><Button kind="secondary" disabled={locked} onClick={cancel}>Cancel</Button><Button loading={loading || locked} onClick={commit} disabled={!available || !selected || (confirmation && !confirmation.ready)}><Check size={17}/> {confirmation?.label || "Confirm selected location"}</Button></div>

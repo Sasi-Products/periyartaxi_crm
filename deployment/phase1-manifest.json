@@ -1,0 +1,9 @@
+{
+  "projectKind": "crm",
+  "files": {
+    "deployment/apply_phase1.py": "6821f1cfc448741554f1b314a4cce0c1d6e511cf5431ffeb02914252c0d29614",
+    "src/App.jsx": "d99c45e900600e1ac6d7d53363b9a53f6fcfdc38fbb3a528cc2b8eed3283277c",
+    "src/components/Layout.jsx": "cc8a10457df6680c45083ea9d22ad576eca30ee1298d3c242ac1bcdfb60c0f27",
+    "src/pages/Phase1Control.jsx": "5ac68f934049db99b99f75217ae33f5bfce60d2edd336757e21f9d89c4e08f38"
+  }
+}

@@ -1,3 +1,7 @@
+import {Kpis} from '../design/Kpi';
+import {Modal as RecordModal} from '../components/UI.jsx';
+import {languageFilters,preferredLanguage} from '../utils/languages';
+import {LanguageBadge,LanguagePreference} from '../components/LanguagePreference';
 import {formatDate} from '../utils/formatDate.js';
 import DriverVerificationDocuments from '../components/DriverVerificationDocuments.jsx';
 import './DriverVerification.css';
@@ -39,6 +43,7 @@ export default function Drivers() {
   const { can, user } = useAuth();
   const [dutyTarget,setDutyTarget] = useState(null);
   const location = useLocation();
+  const [language,setLanguage]=useState('');
   const [verificationFilter,setVerificationFilter]=useState('ALL');
   const [decision,setDecision]=useState(null);
   const [showInactive,setShowInactive] = useState(false);
@@ -113,7 +118,7 @@ export default function Drivers() {
   async function setAdminAvailability(enabled){try{await api.patch(`/drivers/${selected.id}/admin-availability`,{adminEnabled:enabled});notice.success(enabled?'Driver enabled for duty':'Driver blocked from dispatch');await load()}catch(e){notice.error(e)}}
   async function saveMarks(){try{await api.put(`/drivers/${selected.id}/marks`,{month:markMonth,...scores});const r=await api.get(`/drivers/${selected.id}/marks`,{params:{month:markMonth}});setMarks(r.data.marks);setMarkEvidence(r.data.evidence);notice.success('Monthly service marks saved')}catch(e){notice.error(e)}}
   const selectedDocuments = documentMap(selected?.profile?.documents);
-  const directory=rows.filter(d=>showInactive||d.active!==false);
+  const directory=rows.filter(d=>(showInactive||d.active!==false)&&(!language||preferredLanguage(d)===language));
   const statusOf=d=>d.profile?.verification||'NOT_SUBMITTED';
   const filters=[['ALL','All drivers'],['NOT_SUBMITTED','Pending'],['PENDING','Under Review'],['APPROVED','Approved'],['REJECTED','Rejected']];
 
@@ -121,21 +126,23 @@ export default function Drivers() {
     <Heading title="Driver management" sub="Hire permanent and acting drivers, manage verification and monitor duty availability."
       action={<Link to="/drivers/new" className="btn primary"><Plus size={17}/> Create driver</Link>}/>
     <Notice state={notice}/>
+    <Kpis items={[{label:'Loaded drivers',value:rows.length},{label:'Approved drivers',value:rows.filter(d=>d.profile?.verification==='APPROVED').length,tone:'green'},{label:'Online / available',value:rows.filter(d=>d.active!==false&&d.profile?.adminEnabled!==false&&d.profile?.available).length,tone:'cyan'},{label:'Pending verification',value:rows.filter(d=>d.profile?.verification==='PENDING').length,tone:'amber'},{label:'Inactive accounts',value:rows.filter(d=>d.active===false).length,tone:'rose'}]}/>
     {user?.role==='SUPER_ADMIN'&&dutyTarget&&<AdminDriverDuty key={dutyTarget.id} driver={dutyTarget} onClose={()=>setDutyTarget(null)} onChanged={load}/>}
     <Panel title="Driver directory" action={<label><input type="checkbox" checked={showInactive} onChange={e=>setShowInactive(e.target.checked)}/> Show inactive drivers</label>}>
+      <Input label="Language" as="select" options={languageFilters} value={language} onChange={e=>setLanguage(e.target.value)}/>
       <div className="verification-filters">{filters.map(([key,label])=><button type="button" key={key} aria-pressed={verificationFilter===key} className={verificationFilter===key?'selected':''} onClick={()=>setVerificationFilter(key)}>{label}<strong>{directory.filter(d=>key==='ALL'||statusOf(d)===key).length}</strong></button>)}</div>
-      <DataTable headers={['Driver','Employment','Verification','Availability','Salary','Actions']} rows={directory.filter(d=>verificationFilter==='ALL'||statusOf(d)===verificationFilter)} render={(driver) => <>
+      <DataTable headers={['Driver','Employment','Language','Verification','Availability','Salary','Actions']} rows={directory.filter(d=>verificationFilter==='ALL'||statusOf(d)===verificationFilter)} render={(driver) => <>
         <td><strong>{driver.name}</strong><small className="block muted">{driver.profile?.employeeCode || driver.username || driver.mobile}</small></td>
-        <td>{driver.profile?.kind || '—'}</td>
+        <td>{driver.profile?.kind || '—'}</td><td><LanguageBadge person={driver}/></td>
         <td><Status value={filters.find(([k])=>k===statusOf(driver))?.[1]||statusOf(driver)}/></td>
         <td><Status value={driver.active===false?'INACTIVE':driver.profile?.adminEnabled===false?'ADMIN INACTIVE':driver.profile?.available?'AVAILABLE':'OFFLINE'}/></td>
         <td>{currency(driver.profile?.salaryRate || 0)} / {driver.profile?.salaryType || 'monthly'}</td>
-        <td><div className="driver-directory-actions"><Button kind="secondary" onClick={() => open(driver)} disabled={busy}><ShieldCheck size={16}/> Review</Button>{user?.role==='SUPER_ADMIN'&&driver.active!==false&&<Button kind="secondary" disabled={busy} onClick={()=>setDutyTarget(driver)}>Duty &amp; location</Button>}{driver.active!==false&&<><Link className="btn secondary" to={`/drivers/${driver.id}/edit`}><Pencil size={16}/> Edit</Link><Button kind="danger-outline" disabled={busy} onClick={()=>setDeleteTarget(driver)}><Trash2 size={16}/> Delete</Button></>}</div></td>
+        <td><div className="driver-directory-actions"><Button kind="secondary" onClick={() => open(driver)} disabled={busy}><ShieldCheck size={16}/> Review</Button>{user?.role==='SUPER_ADMIN'&&driver.active!==false&&<Button kind="secondary" disabled={busy} onClick={()=>setDutyTarget(driver)}>Duty &amp; location</Button>}{driver.active!==false&&<><Link className="icon-btn" title="Edit driver" aria-label="Edit driver" to={`/drivers/${driver.id}/edit`}><Pencil size={16}/></Link><Button kind="danger-outline" disabled={busy} onClick={()=>setDeleteTarget(driver)}><Trash2 size={16}/> Delete</Button></>}</div></td>
       </>}/>
     </Panel>
     {deleteTarget&&<Modal title="Delete driver?" onClose={()=>!busy&&setDeleteTarget(null)}><p>Remove <strong>{deleteTarget.name}</strong> from the active directory? Their login, duty and future vehicle assignments will be disabled. Trip, payroll and document history will be preserved. An unfinished ride must be completed or reassigned first.</p><div className="form-actions"><Button kind="secondary" disabled={busy} onClick={()=>setDeleteTarget(null)}>Cancel</Button><Button kind="danger-outline" loading={busy} onClick={removeDriver}><Trash2 size={16}/> Delete driver</Button></div></Modal>}
-    {selected && user?.role==='SUPER_ADMIN' && <DriverWalletPanel key={selected.id} driverId={selected.id}/>}
-    {selected && <Panel title={`Driver profile — ${selected.name}`} action={<Button kind="secondary" onClick={() => setSelected(null)}>Close</Button>}>
+    
+    {selected && <RecordModal onClose={()=>setSelected(null)} title={`Driver profile — ${selected.name}`} action={<Button kind="secondary" onClick={() => setSelected(null)}>Close</Button>}>
       <div className="driver-review-summary">
         <div><span>Employee ID</span><strong>{selected.profile?.employeeCode || '—'}</strong></div>
         <div><span>Login username</span><strong>{selected.username}</strong></div>
@@ -148,7 +155,8 @@ export default function Drivers() {
         <div><span>Emergency contact</span><strong>{selected.profile?.emergencyName || '—'} · {selected.profile?.emergencyMobile || '—'}</strong></div>
         <div><span>Relationship</span><strong>{selected.profile?.emergencyRelation || '—'}</strong></div>
         <div className="driver-review-wide"><span>Emergency network</span><strong>{(Array.isArray(selected.profile?.emergencyContacts)?selected.profile.emergencyContacts:(()=>{try{return JSON.parse(selected.profile?.emergencyContacts||'[]')}catch{return []}})()).map(c=>`${c.name} (${c.relation}) ${c.mobile}`).join(' • ')||'—'}</strong></div>
-        <div><span>Languages</span><strong>{selected.profile?.languages||'—'}</strong></div>
+        <div><span>Preferred language</span><LanguagePreference key={selected.id} person={selected} kind="drivers" editable={user?.role==='SUPER_ADMIN'&&selected.active!==false} onSaved={load}/></div>
+        <div><span>Spoken languages</span><strong>{selected.profile?.languages||'—'}</strong></div>
         <div className="driver-review-wide"><span>Permanent address</span><strong>{addressText(selected.profile?.permanentAddress)}</strong></div>
         <div className="driver-review-wide"><span>Temporary address</span><strong>{addressText(selected.profile?.temporaryAddress)}</strong></div>
         <div><span>Background check</span><Status value={selected.profile?.backgroundCheckStatus || 'NOT_STARTED'}/></div>
@@ -207,6 +215,6 @@ export default function Drivers() {
       <div className="form-actions"><Button kind="secondary" onClick={saveMarks}>Save service scorecard</Button></div>
       {marks.length>0&&<DataTable headers={['Month','Score / 5','Notes']} rows={marks} render={m=><><td>{m.month}</td><td><strong>{m.total}</strong></td><td>{m.notes||'—'}</td></>}/>}
       </>}
-    </Panel>}
+    {selected && user?.role==='SUPER_ADMIN' && <DriverWalletPanel key={selected.id} driverId={selected.id}/>}</RecordModal>}
   </>;
 }
