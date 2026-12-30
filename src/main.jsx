@@ -1,4 +1,12 @@
 import React from 'react';import ReactDOM from 'react-dom/client';import App from './App.jsx';import './styles.css';import './styles/operations2026.css';
 import './styles/corporate.css';
 import './styles/premium.css';
+import './styles/phase1-design.css';
+import './styles/phase2-workspace.css';
+import './styles/phase3-fleet.css';
+import './styles/phase4-customers.css';
+import './styles/phase5-finance.css';
+import './styles/phase6-hr.css';
+import './styles/phase7-admin.css';
+import './styles/phase8-responsive.css';
 ReactDOM.createRoot(document.getElementById('root')).render(<React.StrictMode><App/></React.StrictMode>);

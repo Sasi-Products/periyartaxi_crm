@@ -1,0 +1,18 @@
+/* Scoped HR and wallet workspaces */
+.pt-hr{display:grid;gap:16px;min-width:0}
+.pt-hr .panel{margin:0;min-width:0}
+.pt-hr .pt-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:12px;margin:0}
+.pt-hr .pt-hr-filters,.pt-hr .wo-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:12px;align-items:end;padding:14px;border:1px solid var(--line);border-radius:12px;margin-bottom:14px}
+.pt-hr .pt-hr-filters .field,.pt-hr .wo-filters .field{margin:0;min-width:0}
+.pt-hr .pt-hr-filters input,.pt-hr .pt-hr-filters select,.pt-hr .wo-filters input,.pt-hr .wo-filters select{min-width:0;width:100%;height:40px}
+.pt-hr .wo-actions,.pt-hr .actions,.pt-hr .wo-pages,.pt-hr .wo-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pt-hr .wo-tabs button{min-height:40px;border-radius:8px}
+.pt-hr .pt-hr-icon{display:inline-grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+.pt-hr .pt-hr-icon:disabled{opacity:.5;cursor:not-allowed}
+.pt-hr .pt-hr-icon:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.pt-hr .table-wrap{max-width:100%;overflow:auto}
+.pt-hr .table-wrap th{position:sticky;top:0;z-index:1;background:var(--card)}
+.pt-hr .wo-search{min-width:0;position:relative}
+.pt-hr .wo-suggestions{max-height:240px;overflow:auto;z-index:5}
+.pt-hr .wo-dialog{max-width:calc(100vw - 24px);max-height:90dvh;overflow:auto}
+@media(max-width:650px){.pt-hr .pt-hr-filters,.pt-hr .wo-filters{grid-template-columns:minmax(0,1fr)}}

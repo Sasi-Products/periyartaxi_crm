@@ -295,7 +295,7 @@ export default function Branches() {
       : 'Click the map to add boundary corners in order. Lines appear instantly.';
 
   return (
-    <>
+    <div className="pt-admin">
       <Heading
         title="Branches & service boundaries"
         sub="Manage branch locations and draw local-trip service areas directly on Google Maps."
@@ -594,6 +594,6 @@ export default function Branches() {
           </p>
         </Panel>
       </div>
-    </>
+    </div>
   );
 }

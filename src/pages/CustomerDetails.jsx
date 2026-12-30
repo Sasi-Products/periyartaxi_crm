@@ -1,3 +1,4 @@
+import {Kpis} from '../design/Kpi';
 import {LanguagePreference} from '../components/LanguagePreference';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -64,7 +65,7 @@ export default function CustomerDetails() {
       </form>
       {supportCode && supportCode.customerId === id && <div style={{marginTop:12}}><strong style={{fontSize:24,letterSpacing:4}}>{supportCode.code}</strong><p>Expires in {Math.floor(supportCode.expiresInSeconds/60)} minutes. Give this code privately to the verified customer. Do not save or share it elsewhere.</p><Button onClick={()=>setSupportCode(null)}>Hide code</Button></div>}
     </Panel>}
-    <div className="customer-overview">{overview.map(([label,value,Icon]) => <div key={label}><span><Icon size={15}/> {label}</span><strong>{value}</strong></div>)}</div>
+    <Kpis items={overview.map(([label,value,icon],i)=>({label,value,icon,tone:["blue","green","rose","violet"][i],detail:"Customer lifetime summary"}))}/>
     <div className="customer-tabbar"><Link to={`/customers/${id}/rides`}><CarFront size={17}/> Active & scheduled rides</Link><Link to={`/customers/${id}/history`}><History size={17}/> Completed & cancelled history</Link></div>
     <div className="two-col">
       <Panel title="Customer profile" sub="Phone numbers used for OTP login cannot be changed by staff from this form.">

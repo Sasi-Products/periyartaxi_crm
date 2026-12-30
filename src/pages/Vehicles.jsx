@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { Heading, Panel, Input, Button, DataTable, Status, Notice, useNotice } from '../components/UI.jsx';
-import { Plus, Search, CarFront, Wrench, FileCheck2, ArrowRight } from 'lucide-react';
+import { Plus, Search, CarFront, Wrench, FileCheck2, ArrowRight, Eye } from 'lucide-react';
 
 export default function Vehicles() {
   const note = useNotice();
@@ -46,7 +46,7 @@ export default function Vehicles() {
           <td>{Number(v.odometerKm || 0).toLocaleString('en-IN')} km</td>
           <td>{overdue(v) ? <Status value="DUE"/> : <Status value={v.vehicleStatus || 'AVAILABLE'}/>}</td>
           <td><Status value={v.verification}/></td>
-          <td><Link className="btn secondary" to={`/vehicles/${v.id}`}>Open <ArrowRight size={15}/></Link></td>
+          <td><Link className="icon-btn" title="Vehicle details" aria-label="Vehicle details" to={`/vehicles/${v.id}`}><Eye size={17}/></Link></td>
         </>}/>
     </Panel>
   </>;

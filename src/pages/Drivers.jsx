@@ -8,7 +8,7 @@ import './DriverVerification.css';
 import DriverWalletPanel from '../components/DriverWalletPanel.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BadgeCheck, Check, FileCheck2, Plus, ShieldCheck, Upload, XCircle, Pencil, Trash2 } from 'lucide-react';
+import { BadgeCheck, Check, FileCheck2, Plus, ShieldCheck, Upload, XCircle, Pencil, Trash2, MapPin } from 'lucide-react';
 import { api, currency } from '../lib/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Heading, Panel, Button, DataTable, Status, Notice, useNotice, Input, Modal } from '../components/UI.jsx';
@@ -137,7 +137,7 @@ export default function Drivers() {
         <td><Status value={filters.find(([k])=>k===statusOf(driver))?.[1]||statusOf(driver)}/></td>
         <td><Status value={driver.active===false?'INACTIVE':driver.profile?.adminEnabled===false?'ADMIN INACTIVE':driver.profile?.available?'AVAILABLE':'OFFLINE'}/></td>
         <td>{currency(driver.profile?.salaryRate || 0)} / {driver.profile?.salaryType || 'monthly'}</td>
-        <td><div className="driver-directory-actions"><Button kind="secondary" onClick={() => open(driver)} disabled={busy}><ShieldCheck size={16}/> Review</Button>{user?.role==='SUPER_ADMIN'&&driver.active!==false&&<Button kind="secondary" disabled={busy} onClick={()=>setDutyTarget(driver)}>Duty &amp; location</Button>}{driver.active!==false&&<><Link className="icon-btn" title="Edit driver" aria-label="Edit driver" to={`/drivers/${driver.id}/edit`}><Pencil size={16}/></Link><Button kind="danger-outline" disabled={busy} onClick={()=>setDeleteTarget(driver)}><Trash2 size={16}/> Delete</Button></>}</div></td>
+        <td><div className="driver-directory-actions"><button className="icon-btn" title="Review driver" aria-label="Review driver" onClick={()=>open(driver)} disabled={busy}><ShieldCheck size={17}/></button>{user?.role==='SUPER_ADMIN'&&driver.active!==false&&<button className="icon-btn" title="Duty and location" aria-label="Duty and location" disabled={busy} onClick={()=>setDutyTarget(driver)}><MapPin size={17}/></button>}{driver.active!==false&&<><Link className="icon-btn" title="Edit driver" aria-label="Edit driver" to={`/drivers/${driver.id}/edit`}><Pencil size={16}/></Link><button className="icon-btn pt-danger-icon" title="Delete driver" aria-label="Delete driver" disabled={busy} onClick={()=>setDeleteTarget(driver)}><Trash2 size={16}/></button></>}</div></td>
       </>}/>
     </Panel>
     {deleteTarget&&<Modal title="Delete driver?" onClose={()=>!busy&&setDeleteTarget(null)}><p>Remove <strong>{deleteTarget.name}</strong> from the active directory? Their login, duty and future vehicle assignments will be disabled. Trip, payroll and document history will be preserved. An unfinished ride must be completed or reassigned first.</p><div className="form-actions"><Button kind="secondary" disabled={busy} onClick={()=>setDeleteTarget(null)}>Cancel</Button><Button kind="danger-outline" loading={busy} onClick={removeDriver}><Trash2 size={16}/> Delete driver</Button></div></Modal>}

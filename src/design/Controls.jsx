@@ -1,0 +1,5 @@
+import {Search,ChevronDown} from 'lucide-react';
+export function SearchControl({label='Search records',...props}){return <label className="pt-control-search"><Search size={17} aria-hidden="true"/><input type="search" aria-label={label} {...props}/></label>}
+export function SelectControl({label,children,...props}){return <label className="pt-control-field"><span>{label}</span><span className="pt-select-wrap"><select aria-label={label} {...props}>{children}</select><ChevronDown size={15} aria-hidden="true"/></span></label>}
+export function DateControl({label,...props}){return <label className="pt-control-field"><span>{label}</span><input type="date" aria-label={label} {...props}/></label>}
+export function FilterToolbar({children,actions,footer}){return <section className="pt-filter-toolbar" aria-label="Filters"><div className="pt-filter-fields">{children}</div>{(actions||footer)&&<div className="pt-filter-footer"><span className="pt-filter-count">{footer}</span><div className="pt-filter-actions">{actions}</div></div>}</section>}

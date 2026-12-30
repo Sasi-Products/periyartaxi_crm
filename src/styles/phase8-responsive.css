@@ -1,0 +1,26 @@
+/* Final responsive guardrails; loaded after all phase styles. */
+.premium-shell .page-content,.premium-shell .page-content>*{min-width:0;max-width:100%}
+.premium-shell .page-heading,.premium-shell .panel-head{flex-wrap:wrap;gap:12px;align-items:center}
+.premium-shell .page-heading>div:first-child,.premium-shell .panel-head>div:first-child{min-width:0;flex:1 1 220px;overflow-wrap:anywhere}
+.premium-shell .pt-filter-toolbar{container-type:inline-size}
+.premium-shell .pt-filter-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));align-items:end}
+.premium-shell .pt-control-search{min-width:0;grid-column:auto}
+.premium-shell .pt-filter-actions,.premium-shell .pt-export-tools{flex-wrap:wrap;max-width:100%}
+.premium-shell .field,.premium-shell .field input,.premium-shell .field select,.premium-shell .field textarea{min-width:0;max-width:100%}
+.premium-shell .table-wrap{min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+.premium-shell .pt-kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));min-width:0}
+.premium-shell .pt-kpi{min-width:0;overflow-wrap:anywhere}
+.premium-shell .btn,.record-dialog .btn{max-width:100%;white-space:normal}
+.premium-shell .topbar-right{flex-wrap:wrap;justify-content:flex-end}
+.record-dialog{background:var(--card);color:var(--ink);width:min(960px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overscroll-behavior:contain}
+.record-dialog-head{background:var(--card);border-color:var(--line)}
+.record-dialog-head>div{min-width:0;overflow-wrap:anywhere}
+.record-dialog-head .icon-btn{flex:none}
+.record-dialog-body{min-width:0;max-width:100%}
+.record-dialog-body input,.record-dialog-body select,.record-dialog-body textarea{max-width:100%;min-width:0}
+:root[data-theme=dark]{color-scheme:dark}
+:root:not([data-theme=dark]){color-scheme:light}
+@container (max-width:540px){.premium-shell .pt-filter-fields{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:830px){.premium-shell .page-content{padding:16px}.premium-shell .app-main{width:100%;margin-left:0}.premium-shell .topbar{height:auto;min-height:60px;flex-wrap:wrap}}
+@media(max-width:480px){.premium-shell .page-content{padding:12px}.premium-shell .pt-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.premium-shell .pt-kpi{padding:10px}.premium-shell .pt-kpi-value{font-size:clamp(17px,5vw,24px)}.record-dialog-head,.record-dialog-body{padding:14px}.premium-shell .pt-filter-actions{width:100%}.premium-shell .pt-filter-actions>*{max-width:100%}}
+@media(prefers-reduced-motion:reduce){.premium-shell *, .record-dialog *{scroll-behavior:auto!important;transition-duration:0.01ms!important;animation-duration:0.01ms!important;animation-iteration-count:1!important}}

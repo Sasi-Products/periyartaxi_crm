@@ -1,3 +1,5 @@
+import {Kpis} from "../design/Kpi";
+import {Modal} from "../components/UI";
 import {useEffect,useMemo,useState} from 'react';
 import {Save,Plus,Pencil,Trash2,RotateCcw,Calculator} from 'lucide-react';
 import {api,currency} from '../lib/api.js';
@@ -26,7 +28,7 @@ const categoryLabel=s=>s==='ALL'?'All categories (fallback)':s.replaceAll('_',' 
 export default function Pricing(){
  const note=useNotice();const [branches,setBranches]=useState([]),[branchId,setBranchId]=useState('');
  const [service,setService]=useState('LOCAL'),[category,setCategory]=useState('ALL'),[rules,setRules]=useState({}),[versions,setVersions]=useState({});
- const [drafts,setDrafts]=useState({}),[packages,setPackages]=useState([]),[pkg,setPkg]=useState(emptyPackage),[editId,setEditId]=useState(null),[busy,setBusy]=useState(false),[band,setBand]=useState('BELOW');
+ const [drafts,setDrafts]=useState({}),[packages,setPackages]=useState([]),[pkg,setPkg]=useState(emptyPackage),[editId,setEditId]=useState(null),[busy,setBusy]=useState(false),[band,setBand]=useState('BELOW'),[packageOpen,P]=useState(false),[packageError,E]=useState("");
  const categories=service==='DRIVER_RENT'?RENT:CARS;
  const choice=categories.includes(category)?category:'ALL';
  const key=`${branchId}:${choice}:${service}`;
@@ -56,19 +58,19 @@ export default function Pricing(){
   await api.put('/pricing',{branchId:Number(branchId),service,vehicleType:choice,config:service==='OUTSTATION'?Object.fromEntries(Object.entries(current).filter(([k])=>!['oneWayDistanceMultiplier','roundTripDistanceMultiplier'].includes(k))):current});await reload();
   setDrafts(old=>{const next={...old};delete next[key];return next});note.success(`${SERVICES.find(s=>s[0]===service)[1]} rates saved for ${categoryLabel(choice)}`);
  }catch(e){note.error(e)}finally{setBusy(false)}}
- async function savePackage(){setBusy(true);try{
+ async function savePackage(){if(busy)return;E("");if(!branchId||!pkg.name.trim()||[pkg.hours,pkg.kms,pkg.baseFare,pkg.extraHour,pkg.extraKm].some(v=>!Number.isFinite(Number(v))||Number(v)<0)){E("Select a branch and enter a package name and valid non-negative amounts.");return}setBusy(true);try{
   const payload={...pkg,branchId:Number(branchId),vehicleType:pkg.vehicleType||'ALL',hours:Number(pkg.hours),kms:Number(pkg.kms),baseFare:Number(pkg.baseFare),extraHour:Number(pkg.extraHour),extraKm:Number(pkg.extraKm)};
   if(editId)await api.patch(`/pricing/packages/${editId}`,payload);else await api.post('/pricing/packages',payload);
-  setEditId(null);setPkg(emptyPackage(choice));await reload();note.success('Package saved');
- }catch(e){note.error(e)}finally{setBusy(false)}}
+  setEditId(null);setPkg(emptyPackage(choice));await reload();P(false);note.success('Package saved');
+ }catch(e){E(e.response?.data?.message||e.message)}finally{setBusy(false)}}
  async function removePackage(record){if(!window.confirm(`Deactivate “${record.name}” for ${categoryLabel(record.vehicleType||'ALL')}? Existing bookings remain intact.`))return;
   try{await api.delete(`/pricing/packages/${record.id}`);if(editId===record.id){setEditId(null);setPkg(emptyPackage(choice))}await reload();note.success('Package deactivated; ride history preserved')}catch(e){note.error(e)}
  }
  const renderFields=fields=><div className="form-grid pricing-fields">{fields.map(([name,label,help])=><Input key={name} label={label} help={help} type="number" min="0" step="any" value={current[name]??0} onChange={e=>change(name,e.target.value)}/>)}</div>;
- return <>
+ return <div className="pt-admin">
   <Heading title="Vehicle-wise fares & packages" sub="Configure every taxi service for each vehicle category in each branch. Existing rides keep their original rate snapshot."/>
   <Notice state={note}/>
-  <Panel title="Select fare schedule" sub="All categories is the default. Individual categories can override it without changing the others.">
+  <Kpis items={[{label:"Accessible branches",value:branches.length},{label:"Service types",value:SERVICES.length},{label:"Loaded packages",value:packages.length},{label:"Active packages",value:packages.filter(p=>p.active).length,tone:"green"}]}/><Panel title="Select fare schedule" sub="All categories is the default. Individual categories can override it without changing the others.">
    <div className="form-grid">
     <Input label="Branch" as="select" value={branchId} onChange={e=>{setBranchId(e.target.value);setEditId(null)}} options={branches.map(b=>({value:String(b.id),label:b.name}))}/>
     <Input label="Service" as="select" value={service} onChange={e=>{setService(e.target.value);setCategory('ALL');setBand('BELOW')}} options={SERVICES.map(([value,label])=>({value,label}))}/>
@@ -84,7 +86,7 @@ export default function Pricing(){
     <DataTable headers={['Distance band','Fare policy','Extra time','Edit']} rows={[
       {id:'below',name:`Below ${current.shortThresholdKm} km`,policy:`${currency(current.minFare)} includes ${current.includedKm} km; ${currency(current.shortPerKm)}/extra km`,hours:`${current.shortIncludedHours} hrs included, ${currency(current.shortExtraHour)}/extra hr`,band:'BELOW'},
       {id:'above',name:`At / above ${current.shortThresholdKm} km`,policy:`${currency(current.longPerKm)}/km (no minimum fare)`,hours:`${current.longIncludedHours} hrs included, ${currency(current.longExtraHour)}/extra hr`,band:'ABOVE'}
-    ]} render={r=><><td>{r.name}</td><td>{r.policy}</td><td>{r.hours}</td><td><Button kind="secondary" onClick={()=>setBand(r.band)}><Pencil size={15}/> Edit</Button></td></>}/>
+    ]} render={r=><><td>{r.name}</td><td>{r.policy}</td><td>{r.hours}</td><td><Button kind="secondary" onClick={()=>setBand(r.band)}><Pencil size={15}/></Button></td></>}/>
     <p className="muted">Both bands are saved together for {categoryLabel(choice)}. Switch tabs before saving to review each band.</p>
    </>}
    {service==='LOCAL'&&<section>
@@ -102,15 +104,15 @@ export default function Pricing(){
    <div className="form-actions"><Button loading={busy} onClick={save}><Save size={16}/> Save {categoryLabel(choice)} rates</Button><Button kind="secondary" onClick={()=>setDrafts(p=>{const next={...p};delete next[key];return next})}><RotateCcw size={15}/> Discard edits</Button></div>
   </Panel>
   {service==='OUTSTATION'&&<OutstationPlans branchId={branchId} vehicleType={choice} band={band} thresholdKm={Number(current.shortThresholdKm)||100}/>}
-  {service==='LOCAL_PACKAGE'&&<Panel title="Local packages — create, edit, deactivate" sub="Each package can be available for a specific car category, or for all cars.">
+  {service==='LOCAL_PACKAGE'&&<Panel title="Local packages — create, edit, deactivate" sub="Each package can be available for a specific car category, or for all cars." action={<Button onClick={()=>{setEditId(null);setPkg(emptyPackage(choice));E("");P(true)}}><Plus size={16}/> Add package</Button>}>{packageOpen&&<Modal title={editId?"Edit package":"Add package"} onClose={()=>{if(!busy)P(false)}}>{packageError&&<p role="alert">{packageError}</p>}
    <div className="form-grid">
     <Input label="Vehicle category" as="select" value={pkg.vehicleType} onChange={e=>setPkg(p=>({...p,vehicleType:e.target.value}))} options={CARS.map(v=>({value:v,label:categoryLabel(v)}))}/>
     <Input label="Package name" value={pkg.name} onChange={e=>setPkg(p=>({...p,name:e.target.value}))}/>
     {[["hours","Included hours"],["kms","Included kilometres"],["baseFare","Base fare (₹)"],["extraHour","Extra hour (₹/hr)"],["extraKm","Extra kilometre (₹/km)"]].map(([name,label])=><Input key={name} label={label} type="number" min="0" step="any" value={pkg[name]} onChange={e=>setPkg(p=>({...p,[name]:e.target.value}))}/>)}
     <Input label="Availability" as="select" value={pkg.active?'YES':'NO'} onChange={e=>setPkg(p=>({...p,active:e.target.value==='YES'}))} options={[{value:'YES',label:'Active'},{value:'NO',label:'Inactive'}]}/>
    </div>
-   <div className="form-actions"><Button loading={busy} onClick={savePackage}><Save size={16}/>{editId?'Update package':'Create package'}</Button>{editId&&<Button kind="secondary" onClick={()=>{setEditId(null);setPkg(emptyPackage(choice))}}>Cancel edit</Button>}</div>
-   <DataTable headers={['Category','Package','Included','Base','Extra hour','Extra km','Status','Actions']} rows={packages} render={r=><><td>{categoryLabel(r.vehicleType||'ALL')}</td><td><strong>{r.name}</strong></td><td>{r.hours} h / {r.kms} km</td><td>{currency(r.baseFare)}</td><td>{currency(r.extraHour)}</td><td>{currency(r.extraKm)}</td><td><Status value={r.active?'ACTIVE':'INACTIVE'}/></td><td><div className="form-actions"><Button kind="secondary" onClick={()=>{setPkg({...r});setEditId(r.id);window.scrollTo({top:0,behavior:'smooth'})}}><Pencil size={15}/> Edit</Button>{r.active&&<Button kind="danger-outline" onClick={()=>removePackage(r)}><Trash2 size={15}/> Delete</Button>}</div></td></>}/>
+   <div className="form-actions"><Button loading={busy} onClick={savePackage}><Save size={16}/>{editId?'Update package':'Create package'}</Button>{editId&&<Button kind="secondary" onClick={()=>{setEditId(null);setPkg(emptyPackage(choice));P(false)}}>Cancel edit</Button>}</div></Modal>}
+   <DataTable headers={['Category','Package','Included','Base','Extra hour','Extra km','Status','Actions']} rows={packages} render={r=><><td>{categoryLabel(r.vehicleType||'ALL')}</td><td><strong>{r.name}</strong></td><td>{r.hours} h / {r.kms} km</td><td>{currency(r.baseFare)}</td><td>{currency(r.extraHour)}</td><td>{currency(r.extraKm)}</td><td><Status value={r.active?'ACTIVE':'INACTIVE'}/></td><td><div className="form-actions"><Button kind="secondary" title="Edit package" aria-label="Edit package" onClick={()=>{setPkg({...r});setEditId(r.id);E('');P(true)}}><Pencil size={15}/> Edit</Button>{r.active&&<Button kind="danger-outline" title="Deactivate package" aria-label="Deactivate package" onClick={()=>removePackage(r)}><Trash2 size={15}/></Button>}</div></td></>}/>
   </Panel>}
- </>;
+ </div>;
 }

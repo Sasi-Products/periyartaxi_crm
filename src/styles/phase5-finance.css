@@ -1,0 +1,25 @@
+/* Phase 5: finance workspace, isolated from other modules. */
+.pt-finance{min-width:0;display:grid;gap:16px;color:var(--ink)}
+.pt-finance .panel{min-width:0;margin:0}
+.pt-finance .pt-kpis,.pt-finance .stats-grid,.pt-finance .dw-kpis{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.pt-finance .pt-filter-fields{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.pt-finance .pt-finance-filters,.pt-finance .ops-toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;align-items:end;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin:0 0 14px}
+.pt-finance .pt-finance-filters .field,.pt-finance .ops-toolbar .field{margin:0;min-width:0}
+.pt-finance .pt-finance-filters input,.pt-finance .pt-finance-filters select,.pt-finance .ops-toolbar input,.pt-finance .ops-toolbar select{width:100%;min-width:0;height:40px}
+.pt-finance .phase2-tabs,.pt-finance .fc-tabs,.pt-finance .enterprise-tabs{display:flex;flex-wrap:wrap;gap:8px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.pt-finance .phase2-tabs button,.pt-finance .fc-tabs button,.pt-finance .enterprise-tabs button{flex:0 1 auto;min-height:40px;border-radius:8px;padding:8px 14px}
+.pt-finance .fc-ride{background:var(--card);color:var(--ink);border-color:var(--line);padding:14px;gap:12px}
+.pt-finance .fc-ride:hover,.pt-finance .fc-ride.chosen{border-color:#d6a21e;background:var(--surface-soft)}
+.pt-finance .fc-ride small,.pt-finance .ops-count{color:var(--muted)}
+.pt-finance .fc-rides{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.pt-finance .fc-warning{border-radius:12px;padding:14px}
+.pt-finance .table-wrap{max-width:100%;overflow:auto}
+.pt-finance .table-wrap thead th{position:sticky;top:0;background:var(--surface-soft);z-index:1}
+.pt-finance .actions,.pt-finance .fc-actions,.pt-finance .pt-export-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pt-finance .pt-finance-icon{display:inline-grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+.pt-finance .pt-finance-icon:focus-visible{outline:2px solid var(--pt-focus)}
+.pt-finance .pt-finance-icon:disabled{opacity:.5;cursor:not-allowed}
+.pt-finance .status-verified-paid,.pt-finance .status-success,.pt-finance .status-paid{background:#dcfce7;color:#166534}
+.pt-finance .status-pending-audit,.pt-finance .status-awaiting-payment,.pt-finance .status-manual-review,.pt-finance .status-partial{background:#fef3c7;color:#92400e}
+.pt-finance .status-payment-mismatch,.pt-finance .status-failed,.pt-finance .status-unpaid,.pt-finance .status-rejected{background:#fee2e2;color:#991b1b}
+@media(max-width:650px){.pt-finance .pt-filter-fields,.pt-finance .pt-finance-filters,.pt-finance .ops-toolbar{grid-template-columns:minmax(0,1fr)}}
