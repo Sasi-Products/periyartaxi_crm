@@ -11,6 +11,6 @@ export function normalizePoints(value) {
     const lat = Number(point.lat);
     const lng = Number(point.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return [];
-    return [{ lat, lng, ...(point.id!=null?{id:String(point.id)}:{}), ...(typeof point.label === 'string' ? { label: point.label } : {}) }];
+    return [{ lat, lng, id:point.id, stale:point.stale, ...(point.id!=null?{id:String(point.id)}:{}), ...(typeof point.label === 'string' ? { label: point.label } : {}) }];
   });
 }

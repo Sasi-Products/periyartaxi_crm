@@ -26,7 +26,7 @@ export function MapCanvas({center,marker,markers=[],polygon=[],path=[],onClick,h
     onClick={e => {if (e.latLng) onClick?.({lat:e.latLng.lat(),lng:e.latLng.lng()});}}
     options={{disableDefaultUI:true,zoomControl:true,clickableIcons:false,styles:[{featureType:'poi',stylers:[{visibility:'off'}]}]}}>
     {selectedMarker && <Marker position={selectedMarker} clickable={false} icon={pickupMarker?{path:"M 0 0 C -5 -10 -15 -20 -15 -30 A 15 15 0 1 1 15 -30 C 15 -20 5 -10 0 0 Z",fillColor:"#075E45",fillOpacity:1,strokeColor:"#fff",strokeWeight:2,scale:.9,anchor:new window.google.maps.Point(0,0)}:undefined}/>}
-    {dots.map((m,i) => <Marker key={m.id??i} position={{lat:m.lat,lng:m.lng}} title={m.label||''} clickable={false} icon={fitMarkers?{path:window.google.maps.SymbolPath.CIRCLE,fillColor:'#0b9072',fillOpacity:1,strokeColor:'#fff',strokeWeight:2,scale:7}:undefined}/>)}
+    {dots.map((m,i) => <Marker key={m.id??i} position={{lat:m.lat,lng:m.lng}} title={m.label||''} clickable={false} icon={fitMarkers?{path:m.stale!==undefined?"M -8 -4 L -5 -9 L 5 -9 L 8 -4 L 9 -3 L 9 7 L 6 7 L 6 5 L -6 5 L -6 7 L -9 7 L -9 -3 Z":window.google.maps.SymbolPath.CIRCLE,fillColor:m.stale?'#64748b':'#0b9072',fillOpacity:1,strokeColor:'#fff',strokeWeight:2,scale:m.stale!==undefined?1.3:7}:undefined}/>)}
     {boundary.length >= 3 && <Polygon paths={boundary} options={{fillColor:'#F8C51B',fillOpacity:.18,strokeColor:'#131720',strokeWeight:3,clickable:false}}/>}
     {route.length >= 2 && <Polyline path={route} options={{strokeColor:'#171D27',strokeWeight:4}}/>}
   </GoogleMap>;
