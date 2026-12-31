@@ -1,3 +1,4 @@
+import SmsFreeCredential from '../components/SmsFreeCredential.jsx';
 import {SearchControl,SelectControl,FilterToolbar} from '../design/Controls';
 import {Eye,RotateCcw} from 'lucide-react';
 import {Kpis} from '../design/Kpi';
@@ -62,7 +63,7 @@ export default function Customers() {
           <td><strong>{row.summary?.totalRides || 0}</strong><small className="block muted">{row.summary?.completedRides || 0} completed</small></td>
           <td>{currency(row.summary?.completedFare)}</td>
           <td>{dateTime(row.createdAt)}</td>
-          <td><div className="customer-actions"><Link to={`/customers/${row.id}`} className="customer-icon-link" title="Customer profile" aria-label="Customer profile"><Eye size={17}/></Link><Link to={`/customers/${row.id}/rides`} title="Active rides" className="customer-icon-link"><CarFront size={17}/></Link><Link to={`/customers/${row.id}/history`} title="Ride history" className="customer-icon-link"><History size={17}/></Link>{canCreate && <Link to={`/booking?customerId=${row.id}`} className="customer-icon-link" title="Book for customer"><ArrowRight size={17}/></Link>}</div></td>
+          <td>{user?.role==='SUPER_ADMIN'&&<SmsFreeCredential id={row.id}/>}<div className="customer-actions"><Link to={`/customers/${row.id}`} className="customer-icon-link" title="Customer profile" aria-label="Customer profile"><Eye size={17}/></Link><Link to={`/customers/${row.id}/rides`} title="Active rides" className="customer-icon-link"><CarFront size={17}/></Link><Link to={`/customers/${row.id}/history`} title="Ride history" className="customer-icon-link"><History size={17}/></Link>{canCreate && <Link to={`/booking?customerId=${row.id}`} className="customer-icon-link" title="Book for customer"><ArrowRight size={17}/></Link>}</div></td>
         </tr>)}
       </tbody></table>{!rows.length && !loading && <Empty title="No customers found" sub="Try another filter, or add a new walk-in customer."/>}</div>
       <div className="customer-pagination"><span>{loading ? 'Loading...' : `Showing ${rows.length} of ${total}`}</span><div><Button kind="secondary" disabled={page <= 1 || loading} onClick={() => setPage(p => p - 1)}>Previous</Button><span>Page {page}</span><Button kind="secondary" disabled={page * 20 >= total || loading} onClick={() => setPage(p => p + 1)}>Next</Button></div></div>

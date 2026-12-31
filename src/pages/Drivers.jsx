@@ -1,3 +1,4 @@
+import SmsFreeCredential from '../components/SmsFreeCredential.jsx';
 import {Kpis} from '../design/Kpi';
 import {Modal as RecordModal} from '../components/UI.jsx';
 import {languageFilters,preferredLanguage} from '../utils/languages';
@@ -215,6 +216,6 @@ export default function Drivers() {
       <div className="form-actions"><Button kind="secondary" onClick={saveMarks}>Save service scorecard</Button></div>
       {marks.length>0&&<DataTable headers={['Month','Score / 5','Notes']} rows={marks} render={m=><><td>{m.month}</td><td><strong>{m.total}</strong></td><td>{m.notes||'—'}</td></>}/>}
       </>}
-    {selected && user?.role==='SUPER_ADMIN' && <DriverWalletPanel key={selected.id} driverId={selected.id}/>}</RecordModal>}
+    {selected && user?.role==='SUPER_ADMIN' && <><SmsFreeCredential key={selected.id} id={selected.id} driver/><DriverWalletPanel key={selected.id} driverId={selected.id}/></>}</RecordModal>}
   </>;
 }
