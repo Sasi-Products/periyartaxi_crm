@@ -1,0 +1,1 @@
+VISPL transport update. Backend uses the exact Uzhavarmann message when sender and DLT ID match and template is empty. Configure credentials locally. Recipients will see Uzhavarmann branding; use only with authorization and provider approval. This archive carries forward the previous OTP patch unchanged; no new application code is needed for the SMS transport.

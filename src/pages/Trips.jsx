@@ -1,3 +1,4 @@
+import {RequirementsSummary} from '../components/ServiceRequirements.jsx';
 import TripBoard from './TripBoard.jsx';
 import TripRouteMap from '../components/TripRouteMap.jsx';
 import '../styles/adminTripDetails.css';
@@ -87,6 +88,7 @@ export function TripDetails(){const {id}=useParams(),{user}=useAuth(),role=user?
 
  {driver&&ride.status==='ASSIGNED'&&<Button loading={busy} onClick={()=>act('/trips/'+ride.id+'/arrive')}>Mark arrived</Button>}
  {(driver||customer)&&ride.assignedDriverId&&<RideChat key={ride.id} rideId={ride.id}/>}
+ {(admin||driver)&&<RequirementsSummary service={ride.service} value={ride.metadata?.serviceDetails}/>}
  {admin&&(ride.events||[]).filter(e=>e.event==='CUSTOMER_REPORTED_ISSUE').map(e=><Panel key={e.id} title="Customer issue"><p>{e.message}</p><small>{dateTime(e.createdAt)}</small></Panel>)}
  <TripEvidence ride={ride} onChanged={fetchData}/>
  

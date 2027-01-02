@@ -1,3 +1,5 @@
+import {EntityDirectory,EntityDetails} from './pages/EntityHistory.jsx';
+import ServiceWorkspace from './pages/ServiceWorkspace.jsx';
 import {Companies,CompanyDetails,FleetHR,Accounting} from './corporate/Workspace.jsx';
 import ProjectGuide from './pages/ProjectGuide.jsx';
 import Owners from './pages/Owners.jsx';
@@ -16,7 +18,7 @@ import Customers from './pages/Customers.jsx';import StaffDocuments from './page
 import CustomerForm from './pages/CustomerForm.jsx';
 import CustomerDetails from './pages/CustomerDetails.jsx';
 import CustomerRides from './pages/CustomerRides.jsx';
-import UnlinkedBookings from './pages/UnlinkedBookings.jsx';import Trips,{TripDetails} from './pages/Trips';import Vehicles from './pages/Vehicles';import VehicleForm from './pages/VehicleForm';import VehicleDetails from './pages/VehicleDetails';import Drivers from './pages/Drivers';import CreateDriver from './pages/CreateDriver';import ChangePassword from './pages/ChangePassword';import Assignments from './pages/Assignments';import {DriverDuty,DriverDocuments,DriverEarnings} from './pages/Driver';import {Tracking,Attendance,Payroll,Payments,Expenses,Analytics,Notifications,Audit} from './pages/Operations';import {Profile,Places} from './pages/Customer';
+import UnlinkedBookings from './pages/UnlinkedBookings.jsx';import Trips,{TripDetails} from './pages/Trips';import Vehicles from './pages/Vehicles';import VehicleForm from './pages/VehicleForm';import VehicleDetails from './pages/VehicleDetails';import CarHistory,{CarHistoryDetails} from './pages/CarHistory';import Drivers from './pages/Drivers';import CreateDriver from './pages/CreateDriver';import ChangePassword from './pages/ChangePassword';import Assignments from './pages/Assignments';import {DriverDuty,DriverDocuments,DriverEarnings} from './pages/Driver';import {Tracking,Attendance,Payroll,Payments,Expenses,Analytics,Notifications,Audit} from './pages/Operations';import {Profile,Places} from './pages/Customer';
 const libs=['places'];const key=import.meta.env.VITE_GOOGLE_MAPS_KEY||'MISSING_KEY';
 function WithMaps({children}){const {isLoaded,loadError}=useJsApiLoader({id:'periyar-maps',googleMapsApiKey:key,libraries:libs});return <>{children}</>}
 const start=user=>user?.role==='DRIVER'?'/driver':user?.role==='CUSTOMER'?'/ride':'/dashboard';
@@ -33,6 +35,7 @@ function Router(){const {user,token}=useAuth();return <Routes><Route path="/logi
  <Route path="driver-performance" element={<Gate roles={ADMIN} permission="hr.view"><FleetHR key="hr" mode="hr"/></Gate>}/>
  <Route path="operational-accounts" element={<Gate roles={ADMIN} permission="finance.view"><Accounting/></Gate>}/>
  <Route path="dashboard" element={<Gate roles={ADMIN} permission="dashboard.view"><Dashboard/></Gate>}/>
+ <Route path="service-workspace" element={<Gate roles={ADMIN} permission="trips.view"><ServiceWorkspace/></Gate>}/>
  <Route path="booking" element={<Gate roles={ADMIN} permission="trips.manage"><Booking/></Gate>}/>
  <Route path="branches" element={<Gate roles={['SUPER_ADMIN']}><Branches/></Gate>}/>
  <Route path="payment-centre" element={<Gate roles={['SUPER_ADMIN']}><PaymentCentre/></Gate>}/>
@@ -49,6 +52,12 @@ function Router(){const {user,token}=useAuth();return <Routes><Route path="/logi
  <Route path="customers/:id/history" element={<Gate roles={ADMIN} permission="customers.view"><CustomerRides mode="history"/></Gate>}/>
  <Route path="users" element={<Gate roles={ADMIN} permission="users.manage"><Users/></Gate>}/>
  <Route path="staff/:id/documents" element={<Gate roles={ADMIN} permission="users.manage"><StaffDocuments/></Gate>}/>
+ <Route path="driver-history" element={<Gate roles={ADMIN} permission="drivers.manage"><EntityDirectory kind="drivers"/></Gate>}/>
+ <Route path="driver-history/:id" element={<Gate roles={ADMIN} permission="drivers.manage"><EntityDetails kind="drivers"/></Gate>}/>
+ <Route path="partner-history" element={<Gate roles={ADMIN} permission="owners.manage"><EntityDirectory kind="partners"/></Gate>}/>
+ <Route path="partner-history/:id" element={<Gate roles={ADMIN} permission="owners.manage"><EntityDetails kind="partners"/></Gate>}/>
+ <Route path="car-history" element={<Gate roles={ADMIN} permission="vehicles.manage"><CarHistory/></Gate>}/>
+ <Route path="car-history/:id" element={<Gate roles={ADMIN} permission="vehicles.manage"><CarHistoryDetails/></Gate>}/>
  <Route path="vehicles" element={<Gate roles={ADMIN} permission="vehicles.manage"><Vehicles/></Gate>}/>
  <Route path="vehicles/new" element={<Gate roles={ADMIN} permission="vehicles.manage"><VehicleForm/></Gate>}/>
  <Route path="vehicles/:id/edit" element={<Gate roles={ADMIN} permission="vehicles.manage"><VehicleForm/></Gate>}/>

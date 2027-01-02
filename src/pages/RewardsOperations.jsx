@@ -12,13 +12,13 @@ const rulesFields={
   maxPoints:'Maximum points per booking',expiryDays:'Points validity in days'
 };
 const campaignFields={
-  value:'Amount in paise or percentage in basis points',minFarePaise:'Minimum fare in paise',
-  maxDiscountPaise:'Discount cap in paise',totalLimit:'Total usage limit',perCustomerLimit:'Per-customer usage limit'
+  value:'Discount',minFarePaise:'Minimum fare (₹)',
+  maxDiscountPaise:'Discount cap (₹)',totalLimit:'Total usage limit',perCustomerLimit:'Per-customer usage limit'
 };
 const blankCampaign={
   code:'',title:'',description:'',branchId:'',customerId:'',type:'FIXED',value:'',
   minFarePaise:0,maxDiscountPaise:0,totalLimit:0,perCustomerLimit:0,startsAt:'',endsAt:'',
-  active:false,firstRide:false,stackCoupons:false,stackRewards:false,services:[],vehicles:''
+  active:false,firstRide:false,firstRideCount:0,stackCoupons:false,stackRewards:false,services:[],vehicles:''
 };
 const money=paise=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(Number(paise)/100);
 const numberFields=(data,fields)=>Object.fromEntries(Object.keys(fields).map(key=>[key,Number(data[key])]));
@@ -39,7 +39,7 @@ function Services({value,onChange}){
 export default function RewardsOperations(){
   const [settings,setSettings]=useState(false),[adjustOpen,setAdjustOpen]=useState(false);
   const {user,can}=useAuth(), notice=useNotice();
-  const superAdmin=user?.role==='SUPER_ADMIN', canManage=can('rewards.manage');
+  const superAdmin=user?.role==='SUPER_ADMIN', canManage=superAdmin&&can('rewards.manage');
   const [data,setData]=useState(null),[rules,setRules]=useState({services:[]});
   const [campaign,setCampaign]=useState(blankCampaign),[editing,setEditing]=useState(false);
   const [filter,setFilter]=useState(''),[customer,setCustomer]=useState(''),[before,setBefore]=useState(null);
@@ -63,13 +63,13 @@ export default function RewardsOperations(){
   const setRule=(key,value)=>setRules(old=>({...old,[key]:value}));
   const setOffer=(key,value)=>setCampaign(old=>({...old,[key]:value}));
   function openCampaign(record){
-    setCampaign(record ? {...record,vehicles:record.vehicles.join(', '),startsAt:localDate(record.startsAt),endsAt:localDate(record.endsAt)}
-      : {...blankCampaign,branchId:superAdmin?'':user.branchId});
+    setCampaign(record ? {...record,firstRideCount:record.firstRideCount??0,value:Number(record.value)/100,minFarePaise:Number(record.minFarePaise)/100,maxDiscountPaise:Number(record.maxDiscountPaise)/100,vehicles:record.vehicles.join(', '),startsAt:localDate(record.startsAt),endsAt:localDate(record.endsAt)}
+      : {...blankCampaign,code:'PT-'+crypto.randomUUID().slice(0,8).toUpperCase(),branchId:superAdmin?'':user.branchId});
     setEditing(true);
   }
   async function saveCampaign(event){
     event.preventDefault();
-    const payload={...campaign,...numberFields(campaign,campaignFields),branchId:Number(campaign.branchId)||null,
+    const payload={...campaign,...numberFields(campaign,campaignFields),value:Math.round(Number(campaign.value)*100),minFarePaise:Math.round(Number(campaign.minFarePaise)*100),maxDiscountPaise:Math.round(Number(campaign.maxDiscountPaise)*100),firstRideCount:Number(campaign.firstRideCount||0),branchId:Number(campaign.branchId)||null,
       customerId:Number(campaign.customerId)||null,vehicles:campaign.vehicles.split(',').map(item=>item.trim().toUpperCase()).filter(Boolean),
       startsAt:new Date(campaign.startsAt+'+05:30').toISOString(),endsAt:new Date(campaign.endsAt+'+05:30').toISOString()};
     const path='/rewards/admin/campaigns';
@@ -102,27 +102,27 @@ export default function RewardsOperations(){
       </Modal>}
       <Panel title="Offer campaigns">
 
-        <OperationsTable partial headers={['Coupon','Offer','Branch','Validity','Status','Action']} rows={data.campaigns} render={row=><>
-          <td>{row.code}</td><td>{row.title}</td><td>{row.branchId??'All branches'}</td>
+        <OperationsTable onRefresh={()=>reload(value=>value+1)} partial headers={['Coupon','Offer','Branch','Validity','Status','Action']} rows={data.campaigns} render={row=><>
+          <td>{row.code}</td><td><strong>{row.title}</strong><br/>{row.type==='PERCENT'?Number(row.value)/100+'% off':money(row.value)+' off'}{row.firstRideCount>0?' · First '+row.firstRideCount+' rides':row.firstRide?' · First paid ride':''}</td><td>{row.branchId?row.branchName||'Branch unavailable':'All branches'}</td>
           <td>{dateTime(row.startsAt)} – {dateTime(row.endsAt)}</td><td>{row.active?'Active':'Inactive'}</td>
           <td>{canManage&&<Button kind="secondary" onClick={()=>openCampaign(row)}>Edit</Button>}</td>
         </>}/>
         {editing&&<Modal title={campaign.id?'Edit campaign':'Create campaign'} onClose={()=>!busy&&setEditing(false)}><Notice state={notice}/><form className="form-grid" onSubmit={saveCampaign}>
-          <Input label="Coupon code" value={campaign.code} required maxLength="32" disabled={Boolean(campaign.id)} onChange={e=>setOffer('code',e.target.value)}/>
+          <Input label="Internal offer reference" value={campaign.code} required maxLength="32" disabled={Boolean(campaign.id)} onChange={e=>setOffer('code',e.target.value)}/>
           <Input label="Title" value={campaign.title} required maxLength="100" onChange={e=>setOffer('title',e.target.value)}/>
           <Input label="Description and conditions" value={campaign.description} maxLength="500" onChange={e=>setOffer('description',e.target.value)}/>
-          <Input label="Branch ID (blank for all branches)" type="number" min="1" disabled={!superAdmin||Boolean(campaign.id)} value={campaign.branchId??''} onChange={e=>setOffer('branchId',e.target.value)}/>
+          <Input label="Branch" as="select" options={[{value:"",label:"All branches"},...(data.branches||[]).map(b=>({value:b.id,label:b.name}))]} disabled={!superAdmin||Boolean(campaign.id)} value={campaign.branchId??""} onChange={e=>setOffer("branchId",e.target.value)}/>
           <PersonPicker label="Customer (optional)" value={campaign.customerId??''} onChange={v=>setOffer('customerId',v)}/>
           <Input label="Discount type" as="select" options={[{value:'FIXED',label:'Fixed fare discount'},{value:'PERCENT',label:'Percentage discount'}]}
             value={campaign.type} onChange={e=>setOffer('type',e.target.value)}/>
           {Object.entries(campaignFields).map(([key,label])=><Input key={key} label={key==='value'?
-            (campaign.type==='PERCENT'?'Basis points (100 equals 1%)':'Fixed discount in paise'):label}
-            type="number" min={key==='value'?1:0} step="1" required value={campaign[key]} onChange={e=>setOffer(key,e.target.value)}/>)}
+            (campaign.type==='PERCENT'?'Discount (%)':'Fixed discount (₹)'):label}
+            type="number" min={key==='value'?0.01:0} max={key==='value'&&campaign.type==='PERCENT'?100:undefined} step={['value','minFarePaise','maxDiscountPaise'].includes(key)?0.01:1} required value={campaign[key]} onChange={e=>setOffer(key,e.target.value)}/>)}
           <Input label="Starts (IST)" type="datetime-local" required value={campaign.startsAt} onChange={e=>setOffer('startsAt',e.target.value)}/>
           <Input label="Ends (IST)" type="datetime-local" required value={campaign.endsAt} onChange={e=>setOffer('endsAt',e.target.value)}/>
           <Services value={campaign.services} onChange={value=>setOffer('services',value)}/>
           <Input label="Vehicle categories, comma-separated (blank for all)" value={campaign.vehicles} onChange={e=>setOffer('vehicles',e.target.value)}/>
-          <div>{[['active','Active'],['firstRide','First paid ride only'],['stackCoupons','Allow coupon stacking'],['stackRewards','Allow points redemption']].map(([key,label])=>
+          <Input label="First N rides (0 = no first-N restriction)" type="number" min="0" max="100" step="1" value={campaign.firstRideCount} onChange={e=>setOffer("firstRideCount",e.target.value)}/><p className="muted">Example: 30% and 3 rides. Pending and completed bookings count; cancelled rides do not. First-N offers cannot stack with other coupons.</p><div>{[['active','Active'],['firstRide','Legacy first paid ride only (ignored for first-N)'],['stackCoupons','Allow coupon stacking'],['stackRewards','Allow points redemption']].map(([key,label])=>
             <div key={key}><Check label={label} value={campaign[key]} onChange={value=>setOffer(key,value)}/></div>)}</div>
           <div className="form-actions"><Button type="submit" disabled={busy}>Save campaign</Button>
             <Button kind="secondary" onClick={()=>setEditing(false)}>Cancel edit</Button></div>
@@ -134,14 +134,14 @@ export default function RewardsOperations(){
           <Button type="submit">Apply filter</Button>
         </form>
         <p>{money(data.totals.discountPaise)} applied coupon discounts · {data.totals.applied} uses · {data.totals.redeemedPoints} net redeemed points</p>
-        <OperationsTable partial headers={['Ride','Customer','Code','Discount','Status']} rows={data.uses.map(row=>({...row,id:row.rideId+'-'+row.code}))}
-          render={row=><><td>{row.rideId}</td><td>{row.customerId}</td><td>{row.code}</td><td>{money(row.discountPaise)}</td><td>{row.status}</td></>}/>
+        <OperationsTable onRefresh={()=>reload(value=>value+1)} partial headers={['Ride','Customer','Code','Discount','Status']} rows={data.uses.map(row=>({...row,id:row.rideId+'-'+row.code}))}
+          render={row=><><td>{row.rideId}</td><td>{row.customerName||'Customer unavailable'}</td><td>{row.code}</td><td>{money(row.discountPaise)}</td><td>{row.status}</td></>}/>
       </Panel>
       <Panel title="Points ledger">
-        <OperationsTable partial headers={['Date','Customer','Ride','Event','Points','Expires','Actor and reason']} rows={data.entries} render={row=><>
-          <td>{dateTime(row.createdAt)}</td><td>{row.customerId}</td><td>{row.rideId??'—'}</td>
+        <OperationsTable onRefresh={()=>reload(value=>value+1)} partial headers={['Date','Customer','Ride','Event','Points','Expires','Actor and reason']} rows={data.entries} render={row=><>
+          <td>{dateTime(row.createdAt)}</td><td>{row.customerName||'Customer unavailable'}</td><td>{row.rideId??'—'}</td>
           <td>{row.kind}</td><td>{row.points>0?'+':''}{row.points}</td><td>{row.expiresAt?dateTime(row.expiresAt):'—'}</td>
-          <td>{row.actorId??'—'} {row.reason}</td>
+          <td>{row.actorName||'—'} {row.reason}</td>
         </>}/>
         {before&&<Button kind="secondary" onClick={()=>setBefore(null)}>Newest entries</Button>}
         {data.nextBefore&&<Button kind="secondary" onClick={()=>setBefore(data.nextBefore)}>Older entries</Button>}

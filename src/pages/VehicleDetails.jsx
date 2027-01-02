@@ -1,3 +1,4 @@
+import FleetHistory from '../components/FleetHistory';
 import {formatDate} from '../utils/formatDate.js';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -139,6 +140,7 @@ export default function VehicleDetails() {
           render={o => <><td><strong>{Number(o.readingKm).toLocaleString('en-IN')} km</strong></td><td>{dateTime(o.readingAt)}</td><td><Status value={o.source}/></td><td>{o.note || '—'}</td></>}/>
       </Panel>
     </>}
+    <details><summary>Driver and trip history</summary><FleetHistory kind="vehicle" id={id}/></details>
     {tab === 'service' && <>
       <Panel title="Add service / repair record" sub="Record oil changes, tyres, AC, repairs, inspection and next service schedule.">
         <form onSubmit={logService} className="form-grid">

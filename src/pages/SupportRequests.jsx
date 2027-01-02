@@ -35,9 +35,9 @@ export default function SupportRequests(){
   return <>
     <Heading title="Customer support" sub="Review requests and publish replies to the Periyar Taxi app"/>
     <Notice state={notice}/>
-    <Panel title="Requests" action={<Button kind="secondary" onClick={()=>setRevision(value=>value+1)}>Refresh</Button>}>
-      {feed?<OperationsTable partial onDetails={setSelected} headers={['Request','Customer','Booking','Category','Status','Received','Action']} rows={feed.requests} render={row=><>
-        <td>#{row.id}</td><td>#{row.customerId}</td><td>{row.rideId?('#'+row.rideId):'—'}</td>
+    <Panel title="Requests">
+      {feed?<OperationsTable partial onRefresh={()=>setRevision(value=>value+1)} onDetails={setSelected} headers={['Request','Customer','Booking','Category','Status','Received','Action']} rows={feed.requests} render={row=><>
+        <td>#{row.id}</td><td>{row.customerName||'Customer unavailable'}{row.customerMobile&&<><br/><small>{row.customerMobile}</small></>}</td><td>{row.rideId?<><strong>{row.bookingService?.replaceAll('_',' ')||'Booking'}</strong>{row.bookingRoute&&<><br/><small>{row.bookingRoute}</small></>}<br/><small>#{row.rideId}</small></>:'—'}</td>
         <td>{labels[row.category]??row.category}</td><td>{statusLabel(row.status)}</td><td>{dateTime(row.createdAt)}</td>
         <td><Button kind="secondary" onClick={()=>setSelected(row)}>View</Button></td>
       </>}/>:<p>Loading support requests…</p>}

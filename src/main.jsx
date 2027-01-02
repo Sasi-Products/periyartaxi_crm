@@ -9,4 +9,6 @@ import './styles/phase5-finance.css';
 import './styles/phase6-hr.css';
 import './styles/phase7-admin.css';
 import './styles/phase8-responsive.css';
+import './styles/liquid-workspace.css';
+import './styles/corporate-polish.css';
 ReactDOM.createRoot(document.getElementById('root')).render(<React.StrictMode><App/></React.StrictMode>);

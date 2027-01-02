@@ -1,3 +1,4 @@
+import FleetHistory from '../components/FleetHistory';
 import SmsFreeCredential from '../components/SmsFreeCredential.jsx';
 import {Kpis} from '../design/Kpi';
 import {Modal as RecordModal} from '../components/UI.jsx';
@@ -144,7 +145,7 @@ export default function Drivers() {
     {deleteTarget&&<Modal title="Delete driver?" onClose={()=>!busy&&setDeleteTarget(null)}><p>Remove <strong>{deleteTarget.name}</strong> from the active directory? Their login, duty and future vehicle assignments will be disabled. Trip, payroll and document history will be preserved. An unfinished ride must be completed or reassigned first.</p><div className="form-actions"><Button kind="secondary" disabled={busy} onClick={()=>setDeleteTarget(null)}>Cancel</Button><Button kind="danger-outline" loading={busy} onClick={removeDriver}><Trash2 size={16}/> Delete driver</Button></div></Modal>}
     
     {selected && <RecordModal onClose={()=>setSelected(null)} title={`Driver profile — ${selected.name}`} action={<Button kind="secondary" onClick={() => setSelected(null)}>Close</Button>}>
-      <div className="driver-review-summary">
+      <details><summary>Vehicle and trip history</summary><FleetHistory kind="driver" id={selected.id}/></details><div className="driver-review-summary">
         <div><span>Employee ID</span><strong>{selected.profile?.employeeCode || '—'}</strong></div>
         <div><span>Login username</span><strong>{selected.username}</strong></div>
         <div><span>Phone</span><strong>{selected.mobile || '—'}</strong></div>
